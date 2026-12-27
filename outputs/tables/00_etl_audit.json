@@ -1,0 +1,23 @@
+{
+  "raw_rows": 1067371,
+  "exact_dups_removed": 34335,
+  "non_product_rows_removed": 5978,
+  "bad_price_rows_removed": 5930,
+  "return_rows_all": 17914,
+  "return_invoices_all": 7405,
+  "sales_rows_all": 1003214,
+  "sales_rows_known": 776577,
+  "guest_sales_rows": 226637,
+  "known_orders": 36594,
+  "unique_customers_known": 5852,
+  "unique_skus_sales": 4877,
+  "date_min": "2009-12-01",
+  "date_max": "2011-12-09",
+  "gross_sales_all_gbp_m": 19.64,
+  "returns_all_gbp_m": 0.72,
+  "net_sales_all_gbp_m": 18.93,
+  "known_gross_gbp_m": 17.07,
+  "guest_rev_share_pct": 13.1,
+  "overall_return_rate_pct": 3.65,
+  "uk_known_rev_share_pct": 83.71
+}

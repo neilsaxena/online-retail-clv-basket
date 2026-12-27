@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Retail II Analytics · Customer Value, Retention &amp; Basket Explorer</title>
+<style>
+  :root {
+    --bg: #f5f7fb; --surface: #fff; --subtle: #f8fafc;
+    --border: #e2e8f0; --border-s: #cbd5e1;
+    --text: #0f172a; --text2: #334155; --muted: #64748b;
+    --navy: #1b365d; --navy-l: #eff4fb;
+    --teal: #0f766e; --teal-l: #f0fdfa;
+    --coral: #c2410c; --coral-l: #fff7ed;
+    --amber: #d97706; --slate: #94a3b8;
+    --shadow: 0 1px 3px rgba(15,23,42,0.04);
+    --radius: 14px; --rsm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+
+  .topbar { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; }
+  .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 15px 24px 0; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; padding-bottom: 12px; }
+  .header-row h1 { font-size: 1.28rem; font-weight: 750; color: var(--navy); letter-spacing: -0.02em; }
+  .header-row p { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: var(--navy-l); color: var(--navy); border: 1px solid #d4e0f0; }
+  .badge.teal { background: var(--teal-l); color: var(--teal); border-color: #99f6e4; }
+  .badge.amber { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+
+  .tab-bar { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tab-btn { border: none; background: transparent; padding: 10px 15px 12px; font-size: 0.85rem; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2.5px solid transparent; white-space: nowrap; }
+  .tab-btn:hover { color: var(--navy); }
+  .tab-btn.active { color: var(--navy); border-bottom-color: var(--navy); }
+
+  .wrap { max-width: 1380px; margin: 0 auto; padding: 18px 24px 52px; }
+  .tab-panel { display: none; animation: fadeIn 0.16s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Explicit filter UX matching P1 redesign: white unselected chips, dark navy + checkmark when active */
+  .filter-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .filter-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .filter-lbl { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-right: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #ffffff; color: var(--text2); border: 1px solid var(--border-s); cursor: pointer; transition: all 0.12s ease; }
+  .chip:hover { border-color: var(--navy); color: var(--navy); }
+  .chip.active { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+  .chip.active::before { content: "\2713"; font-size: 0.75rem; font-weight: 800; }
+  .chip-reset { padding: 5px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--border); background: var(--subtle); color: var(--slate); cursor: default; }
+  .chip-reset.enabled { background: var(--coral-l); color: var(--coral); border-color: #fdba74; cursor: pointer; }
+  .active-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.79rem; color: var(--text2); background: var(--subtle); border: 1px solid var(--border); border-radius: var(--rsm); padding: 8px 13px; margin-bottom: 14px; }
+  .summary-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--navy-l); color: var(--navy); border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 9px; font-size: 0.74rem; font-weight: 600; }
+  .summary-tag button { border: none; background: transparent; color: var(--navy); font-weight: 800; cursor: pointer; font-size: 0.85rem; line-height: 1; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin-bottom: 15px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--navy); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .kpi.teal { border-left-color: var(--teal); }
+  .kpi.coral { border-left-color: var(--coral); }
+  .kpi.amber { border-left-color: var(--amber); }
+  .kpi .k { font-size: 0.71rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kpi .v { font-size: 1.56rem; font-weight: 800; color: var(--text); margin: 3px 0 2px; letter-spacing: -0.02em; }
+  .kpi .s { font-size: 0.76rem; color: var(--muted); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 15px; }
+  .grid-2-wide { display: grid; grid-template-columns: 1.32fr 0.95fr; gap: 15px; margin-bottom: 15px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 17px 19px; box-shadow: var(--shadow); margin-bottom: 15px; }
+  .grid-2 .card, .grid-2-wide .card { margin-bottom: 0; }
+  .card h2 { font-size: 0.98rem; font-weight: 750; color: var(--navy); margin-bottom: 3px; }
+  .card .sub { font-size: 0.79rem; color: var(--muted); margin-bottom: 12px; }
+  .note-box { background: var(--subtle); border: 1px solid var(--border); border-left: 3.5px solid var(--amber); border-radius: 9px; padding: 9px 12px; font-size: 0.78rem; color: var(--text2); margin-top: 10px; }
+  .note-box.teal { border-left-color: var(--teal); background: var(--teal-l); border-color: #99f6e4; }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
+  th { text-align: left; font-weight: 700; color: var(--navy); background: var(--subtle); padding: 8px 9px; border-bottom: 1.5px solid var(--border-s); white-space: nowrap; }
+  td { padding: 7px 9px; border-bottom: 1px solid var(--border); color: var(--text2); }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.hl td { background: #eff6ff; font-weight: 600; color: var(--navy); }
+
+  .svg-box { width: 100%; overflow-x: auto; }
+  .svg-box svg { display: block; width: 100%; height: auto; }
+
+  .cohort-tbl { font-size: 0.71rem; }
+  .cohort-tbl th, .cohort-tbl td { text-align: center; padding: 5px 4px; border: 1px solid #ffffff; }
+  .cohort-tbl td.clbl { text-align: left; font-weight: 650; color: var(--navy); background: var(--subtle); white-space: nowrap; padding-left: 7px; padding-right: 7px; }
+
+  .search-input { padding: 6px 11px; border: 1px solid var(--border-s); border-radius: 8px; font-size: 0.8rem; width: 220px; color: var(--text); outline: none; }
+  .search-input:focus { border-color: var(--navy); }
+
+  .sim-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; align-items: start; }
+  .slider-row { margin-bottom: 13px; }
+  .slider-row label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 650; color: var(--text2); margin-bottom: 4px; }
+  .slider-row input[type="range"] { width: 100%; accent-color: var(--navy); }
+  .sim-out { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .sim-stat { background: var(--subtle); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
+  .sim-stat .sk { font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
+  .sim-stat .sv { font-size: 1.32rem; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .sim-stat.pos .sv { color: var(--teal); }
+  .sim-stat.neg .sv { color: var(--coral); }
+
+  .legend-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.74rem; color: var(--text2); margin-top: 7px; }
+  .ldot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+  #tooltip { position: fixed; pointer-events: none; background: #0f172a; color: #f8fafc; font-size: 0.74rem; padding: 7px 10px; border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,0.22); z-index: 99; display: none; max-width: 260px; line-height: 1.35; }
+
+  .footer-note { font-size: 0.74rem; color: var(--muted); text-align: center; padding-top: 12px; border-top: 1px solid var(--border); margin-top: 18px; }
+  @media (max-width: 960px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-2-wide, .sim-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="tooltip"></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="header-row">
+      <div>
+        <h1>Online Retail II: Customer Value, Retention &amp; Basket Analytics</h1>
+        <p>UCI Online Retail II (UK online gift &amp; wholesale retailer, Dec 2009 to Dec 2011)</p>
+      </div>
+      <div class="badges">
+        <span class="badge">1.07M Rows Cleaned</span>
+        <span class="badge teal">BG/NBD + Gamma-Gamma CLV</span>
+        <span class="badge amber">UK Online Proxy (Not Indian Kirana)</span>
+      </div>
+    </div>
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="tab1">1. Sales &amp; Cleaning Audit</button>
+      <button class="tab-btn" data-tab="tab2">2. Cohorts &amp; Pareto Value</button>
+      <button class="tab-btn" data-tab="tab3">3. CLV, Segments &amp; Propensity</button>
+      <button class="tab-btn" data-tab="tab4">4. Returns, Pricing, Bundles &amp; A/B Lab</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- TAB 1 -->
+  <section id="tab1" class="tab-panel active">
+    <div class="filter-bar">
+      <div class="filter-group">
+        <span class="filter-lbl">Monthly view</span>
+        <button class="chip active" data-moview="all" id="mvAll">All (Known + Guest)</button>
+        <button class="chip" data-moview="known" id="mvKnown">Known Customers (UK vs Export)</button>
+        <button class="chip" data-moview="returns" id="mvRet">Return Rate %</button>
+      </div>
+      <button class="chip-reset" id="mvReset">Reset View</button>
+    </div>
+    <div class="active-summary" id="t1Summary">Viewing: <strong>All product sales (identified net + guest checkouts)</strong> · Partial Dec 2011 hatched</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k">Gross Product Sales</div><div class="v" id="kGross">£19.64M</div><div class="s">1,003,214 clean sale rows</div></div>
+      <div class="kpi coral"><div class="k">Returns &amp; Cancellations</div><div class="v" id="kRet">£0.72M</div><div class="s">3.65% gross · 2.17% ex-top 5</div></div>
+      <div class="kpi amber"><div class="k">Guest / Missing ID Share</div><div class="v" id="kGuest">13.1%</div><div class="s">£2.57M (22.6% of rows)</div></div>
+      <div class="kpi teal"><div class="k">Identified Customers</div><div class="v" id="kCust">5,852</div><div class="s">36,594 orders · 83.7% UK rev</div></div>
+    </div>
+
+    <div class="grid-2-wide">
+      <div class="card">
+        <h2 id="moChartTitle">Monthly Net Revenue Mix (Dec 2009 to Dec 2011)</h2>
+        <div class="sub" id="moChartSub">Hover any month bar for exact GBP breakdown. Dashed line marks the Jun 2011 holdout split.</div>
+        <div class="svg-box" id="svgMonthly"></div>
+        <div class="legend-row" id="moLegend"></div>
+      </div>
+      <div class="card">
+        <h2>Top 10 Markets (Identified Net Revenue)</h2>
+        <div class="sub">Export buyers are 8.9% of customers but 16.5% of net revenue.</div>
+        <div class="svg-box" id="svgCountries"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Auditable Line-Item Cleaning Waterfall</h2>
+      <div class="sub">Every row removed from raw sheets is logged with its exact GBP value so revenue reconciles cleanly. Note: 23 return-only IDs account for -£1,406 in standalone credits.</div>
+      <div class="tbl-wrap"><table id="tblWaterfall"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="tab2" class="tab-panel">
+    <div class="filter-bar">
+      <div class="filter-group">
+        <span class="filter-lbl">Buyer breakdown</span>
+        <button class="chip active" data-edim="All" id="edAll">All dimensions</button>
+        <button class="chip" data-edim="Order frequency">Order frequency</button>
+        <button class="chip" data-edim="Geography">Geography</button>
+        <button class="chip" data-edim="Order scale proxy">Order scale proxy</button>
+      </div>
+      <div class="filter-group">
+        <span class="filter-lbl">Cohort metric</span>
+        <button class="chip active" data-cmet="active" id="cmAct">Active buyer %</button>
+        <button class="chip" data-cmet="rev" id="cmRev">Revenue % of M0</button>
+      </div>
+      <button class="chip-reset" id="t2Reset">Reset</button>
+    </div>
+    <div class="active-summary" id="t2Summary">Viewing: <strong>All buyer dimensions</strong> · Cohort heatmap: Active buyer % · No filters applied</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k">Top 1% Revenue Share</div><div class="v">31.2%</div><div class="s">59 accounts (£5.11M net)</div></div>
+      <div class="kpi teal"><div class="k">Top 20% Revenue Share</div><div class="v">76.8%</div><div class="s">Net Gini = 0.737</div></div>
+      <div class="kpi amber"><div class="k">Repeat Buyer Share</div><div class="v">72.4%</div><div class="s">Drives 96.7% of net revenue</div></div>
+      <div class="kpi coral"><div class="k">Median Repeat Gap</div><div class="v">32 days</div><div class="s">92.7% reorder within 180 days</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Lorenz Curve: Net Revenue Concentration</h2>
+        <div class="sub">Hover along the curve to read cumulative revenue share vs customer percentile.</div>
+        <div class="svg-box" id="svgLorenz"></div>
+      </div>
+      <div class="card">
+        <h2>Inter-Purchase Day Gap Distribution</h2>
+        <div class="sub">Collapsed to unique active order days (n = 27,026 repeat gaps). Median falls from 63d (1st to 2nd) to 22d (4th+).</div>
+        <div class="svg-box" id="svgGaps"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Buyer-Type Economics &amp; Return Rates</h2>
+      <div class="sub">Wholesale-proxy buyers (avg order &ge; £1,000 or avg daily qty &ge; 300) are 21.2% of accounts but generate 58.6% of net revenue.</div>
+      <div class="tbl-wrap"><table id="tblEcon"></table></div>
+    </div>
+
+    <div class="card">
+      <h2 id="cohTitle">Monthly Acquisition Cohort Retention (Active Buyers %)</h2>
+      <div class="sub">Cohorts Dec 2009 to Dec 2010 tracked for 12 follow-up months (M+1 to M+12). Darker cells indicate stronger repeat purchasing.</div>
+      <div class="tbl-wrap"><table class="cohort-tbl" id="tblCohort"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="tab3" class="tab-panel">
+    <div class="filter-bar">
+      <div class="filter-group" id="segFilterGroup">
+        <span class="filter-lbl">Highlight segment</span>
+        <button class="chip active" data-seg="All">All segments</button>
+      </div>
+      <button class="chip-reset" id="segReset">Reset</button>
+    </div>
+    <div class="active-summary" id="t3Summary">Viewing: <strong>All 5,852 identified customers</strong> · Calibration: Dec 2009 to May 2011 · Holdout: Jun to Dec 2011 (192 days)</div>
+
+    <div class="kpi-grid" id="t3Kpis"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>BG/NBD Out-of-Time Calibration (192-Day Holdout)</h2>
+        <div class="sub">Mean repeat purchase days per customer by prior repeat bin. BG/NBD total: 7,959 vs actual 8,092 (-1.6% error) vs naive 12,765 (+57.8%).</div>
+        <div class="svg-box" id="svgClvCalib"></div>
+        <div class="legend-row">
+          <span><span class="ldot" style="background:#1b365d"></span>Actual Holdout</span>
+          <span><span class="ldot" style="background:#0f766e"></span>BG/NBD Predicted</span>
+          <span><span class="ldot" style="background:#c2410c"></span>Naive Run-Rate</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>K-Means Validation Sweep (k = 2 to 8)</h2>
+        <div class="sub">k = 5 preserves strong separation while isolating the 177-account Return-Heavy cluster (41.1% mean return rate).</div>
+        <div class="svg-box" id="svgSweep"></div>
+        <div class="legend-row">
+          <span><span class="ldot" style="background:#1b365d"></span>Silhouette Score</span>
+          <span><span class="ldot" style="background:#0f766e"></span>ARI vs Ward Hierarchical</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Customer Segment Profiles (K-Means, k = 5)</h2>
+      <div class="sub">Click any segment pill above to isolate its KPIs and highlight its row. Note: one-time buyers carry P(alive) near 1.0 in BG/NBD because dropout only applies after a repeat order.</div>
+      <div class="tbl-wrap"><table id="tblSegments"></table></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>5-Fold OOF ROC Curves (Repeat-Buyer Propensity)</h2>
+        <div class="sub">4-parameter BG/NBD (AUC 0.807) nearly matches 20-feature Random Forest (0.809) and HistGBM (0.807).</div>
+        <div class="svg-box" id="svgRoc"></div>
+        <div class="tbl-wrap" style="margin-top:10px;"><table id="tblMl"></table></div>
+      </div>
+      <div class="card">
+        <h2>Decile Targeting Lift &amp; Holdout Revenue Capture</h2>
+        <div class="sub">Top 20% ranked buyers (D1+D2) account for 35.2% of repeat buyers and 69.9% (£3.28M) of all holdout revenue.</div>
+        <div class="svg-box" id="svgLift"></div>
+        <div class="note-box teal"><strong>Top predictor:</strong> Recency drives 0.127 AUC drop in permutation importance, more than 5x the second strongest feature (total units bought, 0.025). That is why adding deep learning or LLMs was unnecessary on tabular RFM data.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section id="tab4" class="tab-panel">
+    <div class="filter-bar">
+      <div class="filter-group">
+        <span class="filter-lbl">Returns view</span>
+        <button class="chip active" data-rview="all" id="rvAll">All Returns (3.65%)</button>
+        <button class="chip" data-rview="ex5" id="rvEx5">Exclude Top 5 Mega-Reversals (2.17%)</button>
+      </div>
+      <div class="filter-group">
+        <span class="filter-lbl">Bundle sort</span>
+        <button class="chip active" data-bsort="count" id="bsCnt">By Co-Basket Volume</button>
+        <button class="chip" data-bsort="lift" id="bsLift">By Highest Lift</button>
+      </div>
+      <button class="chip-reset" id="t4Reset">Reset</button>
+    </div>
+    <div class="active-summary" id="t4Summary">Viewing: <strong>All returns included (3.65% gross)</strong> · Bundles sorted by co-basket count</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Return Rate by Line Quantity Bucket</h2>
+        <div class="sub">Large bulk lines show far higher reversal rates. No return-reason text column exists in the raw file.</div>
+        <div class="svg-box" id="svgRetQty"></div>
+        <div class="note-box" id="retNote"><strong>Mega-reversal audit:</strong> Just 5 single C-invoices account for 40.5% (£290k) of all product returns (£716k). Two invoices alone total £245.7k (PAPER CRAFT LITTLE BIRDIE &amp; MEDIUM CERAMIC TOP STORAGE JAR).</div>
+      </div>
+      <div class="card">
+        <h2>Within-SKU Price Elasticity Robustness Ladder</h2>
+        <div class="sub">Observational log-log regression with 95% SKU-clustered CIs. Bulk tier discounts inflate raw estimates.</div>
+        <div class="svg-box" id="svgElast"></div>
+        <div class="note-box"><strong>Why observational elasticity is not causal:</strong> Moving from weighted-average price (-2.17) to modal monthly price (-1.48), non-bulk lines (-1.25), and order count (-0.47) shows order-size discounts drive most of the apparent sensitivity. Run a controlled price test before changing list prices.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <h2 id="bundTitle">Market Basket Bundle Rules (Top Co-Purchase Pairs)</h2>
+          <div class="sub" style="margin-bottom:0;">Computed on 35,134 multi-item baskets (2 to 100 SKUs) across 1,795 SKUs appearing in &ge; 100 orders.</div>
+        </div>
+        <input type="text" class="search-input" id="bundSearch" placeholder="Filter product name (e.g. jumbo, heart)...">
+      </div>
+      <div class="tbl-wrap"><table id="tblBundles"></table></div>
+    </div>
+
+    <div class="card">
+      <h2>Interactive Win-Back A/B Experiment Power &amp; ROI Calculator</h2>
+      <div class="sub">Test statistical power and illustrative profit under different gross margin, lift, and contact cost assumptions. COGS is not in the dataset, so margin figures are illustrative.</div>
+      <div class="sim-grid">
+        <div>
+          <div class="filter-group" style="margin-bottom:13px;" id="poolChips"></div>
+          <div class="slider-row">
+            <label><span>Illustrative gross margin (%)</span><strong id="lblMargin">40%</strong></label>
+            <input type="range" id="slMargin" min="20" max="60" step="5" value="40">
+          </div>
+          <div class="slider-row">
+            <label><span>Assumed causal lift in reorder rate (pp)</span><strong id="lblLift">+5.0 pp</strong></label>
+            <input type="range" id="slLift" min="1" max="15" step="0.5" value="5">
+          </div>
+          <div class="slider-row">
+            <label><span>Incentive + outreach cost per customer (£)</span><strong id="lblCost">£3.00</strong></label>
+            <input type="range" id="slCost" min="1" max="10" step="0.5" value="3">
+          </div>
+        </div>
+        <div>
+          <div class="sim-out" id="simOut"></div>
+          <div class="note-box" id="simPowerNote" style="margin-top:11px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Top 10 Single Cancellation Invoices (Mega-Reversal Audit)</h2>
+      <div class="sub">100% of return rows (17,914 / 17,914) carry C-prefixed invoice IDs with no explicit link to an original invoice ID.</div>
+      <div class="tbl-wrap"><table id="tblTopRet"></table></div>
+    </div>
+  </section>
+
+  <div class="footer-note">
+    Data source: UCI Machine Learning Repository, Online Retail II (CC BY 4.0). Analysis excludes anonymous guest checkouts from CLV/cohorts, uses no deep learning or LLMs, and treats price elasticity as observational.
+  </div>
+</main>
+
+<script>
+const DATA = {"etl":{"raw_rows":1067371,"exact_dups_removed":34335,"non_product_rows_removed":5978,"bad_price_rows_removed":5930,"return_rows_all":17914,"return_invoices_all":7405,"sales_rows_all":1003214,"sales_rows_known":776577,"guest_sales_rows":226637,"known_orders":36594,"unique_customers_known":5852,"unique_skus_sales":4877,"date_min":"2009-12-01","date_max":"2011-12-09","gross_sales_all_gbp_m":19.64,"returns_all_gbp_m":0.72,"net_sales_all_gbp_m":18.93,"known_gross_gbp_m":17.07,"guest_rev_share_pct":13.1,"overall_return_rate_pct":3.65,"uk_known_rev_share_pct":83.71},"wf":[{"step":"1. Raw combined sheets (2009-10 + 2010-11)","rows":1067371,"gross_value_gbp":19287250.57,"note":"Both Excel sheets concatenated"},{"step":"2. Exact duplicate rows removed","rows":34335,"gross_value_gbp":431716.87,"note":"Includes Dec 2010 sheet overlap + duplicate lines"},{"step":"3. Non-product SKUs separated (POST/DOT/M/fees)","rows":5978,"gross_value_gbp":-70732.48,"note":"Postage, bank charges, manual adjustments, gift vouchers"},{"step":"4. Zero or negative unit price rows separated","rows":5930,"gross_value_gbp":0.0,"note":"Accounting write-offs / free replacements"},{"step":"5. Product cancellations/returns (C-invoices & qty<0)","rows":17914,"gross_value_gbp":-716425.97,"note":"Retained in separate returns ledger"},{"step":"6. Valid gross product sales (all customers)","rows":1003214,"gross_value_gbp":19642692.15,"note":"Includes known + guest checkouts"},{"step":"7a. Anonymous/guest sales (no Customer ID)","rows":226637,"gross_value_gbp":2574124.18,"note":"Excluded from CLV/cohorts; tracked in revenue audit"},{"step":"7b. Known-customer gross sales (CLV/cohort base)","rows":776577,"gross_value_gbp":17068567.97,"note":"Identified customers for RFM, cohorts, BG/NBD & ML"},{"step":"7c. Known-customer returns ledger","rows":17586,"gross_value_gbp":-709953.43,"note":"Matched to customer accounts for net spend & return rate"}],"mo":[{"year_month":"2009-12","gross_all_gbp":797738.02,"orders_all":1666,"qty_all":425189,"guest_gbp":119821.95,"returns_all_gbp":19558.08,"cancel_invoices_all":379,"known_gross_gbp":677916.07,"known_orders":1497,"active_customers":951,"uk_known_gbp":608655.94,"known_returns_gbp":19334.41,"net_all_gbp":778179.9400000001,"net_known_gbp":658581.6599999999,"guest_share_pct":15.02021302682803,"return_rate_pct":2.4516920981151182,"export_known_gbp":69260.13},{"year_month":"2010-01","gross_all_gbp":612271.2,"orders_all":1049,"qty_all":390408,"guest_gbp":78558.22,"returns_all_gbp":7465.630000000001,"cancel_invoices_all":241,"known_gross_gbp":533712.98,"known_orders":959,"active_customers":701,"uk_known_gbp":404511.35,"known_returns_gbp":7322.8200000000015,"net_all_gbp":604805.57,"net_known_gbp":526390.16,"guest_share_pct":12.830624729694948,"return_rate_pct":1.2193338507511053,"export_known_gbp":129201.63},{"year_month":"2010-02","gross_all_gbp":537893.54,"orders_all":1189,"qty_all":381619,"guest_gbp":39955.97,"returns_all_gbp":12575.439999999999,"cancel_invoices_all":219,"known_gross_gbp":497937.57000000007,"known_orders":1093,"active_customers":771,"uk_known_gbp":408814.88,"known_returns_gbp":12027.55,"net_all_gbp":525318.1000000001,"net_known_gbp":485910.0200000001,"guest_share_pct":7.428230128958233,"return_rate_pct":2.3379050062583016,"export_known_gbp":89122.69000000006},{"year_month":"2010-03","gross_all_gbp":761665.6199999999,"orders_all":1647,"qty_all":525030,"guest_gbp":95691.95000000001,"returns_all_gbp":9603.849999999999,"cancel_invoices_all":351,"known_gross_gbp":665973.6699999999,"known_orders":1509,"active_customers":1051,"uk_known_gbp":574743.9199999999,"known_returns_gbp":9510.65,"net_all_gbp":752061.7699999999,"net_known_gbp":656463.0199999999,"guest_share_pct":12.563511794059975,"return_rate_pct":1.2609010762491812,"export_known_gbp":91229.75},{"year_month":"2010-04","gross_all_gbp":646233.18,"orders_all":1435,"qty_all":366057,"guest_gbp":61105.74999999999,"returns_all_gbp":10025.26,"cancel_invoices_all":263,"known_gross_gbp":585127.4299999999,"known_orders":1315,"active_customers":939,"uk_known_gbp":499983.51,"known_returns_gbp":9958.650000000001,"net_all_gbp":636207.92,"net_known_gbp":575168.7799999999,"guest_share_pct":9.45568130686202,"return_rate_pct":1.5513378622867986,"export_known_gbp":85143.91999999993},{"year_month":"2010-05","gross_all_gbp":643474.2799999999,"orders_all":1484,"qty_all":395435,"guest_gbp":50740.15,"returns_all_gbp":37192.89,"cancel_invoices_all":387,"known_gross_gbp":592734.13,"known_orders":1365,"active_customers":965,"uk_known_gbp":500974.1,"known_returns_gbp":36985.25,"net_all_gbp":606281.3899999999,"net_known_gbp":555748.88,"guest_share_pct":7.885342363645057,"return_rate_pct":5.7800119066142015,"export_known_gbp":91760.03000000003},{"year_month":"2010-06","gross_all_gbp":696439.47,"orders_all":1612,"qty_all":406197,"guest_gbp":67630.07,"returns_all_gbp":26336.86,"cancel_invoices_all":318,"known_gross_gbp":628809.4,"known_orders":1479,"active_customers":1034,"uk_known_gbp":535053.2100000001,"known_returns_gbp":26264.550000000003,"net_all_gbp":670102.61,"net_known_gbp":602544.85,"guest_share_pct":9.710832443198548,"return_rate_pct":3.7816437945425467,"export_known_gbp":93756.18999999994},{"year_month":"2010-07","gross_all_gbp":632983.51,"orders_all":1507,"qty_all":337548,"guest_gbp":51495.55,"returns_all_gbp":17132.730000000003,"cancel_invoices_all":314,"known_gross_gbp":581487.96,"known_orders":1362,"active_customers":924,"uk_known_gbp":501944.16000000003,"known_returns_gbp":17005.370000000003,"net_all_gbp":615850.78,"net_known_gbp":564482.59,"guest_share_pct":8.13536990876745,"return_rate_pct":2.7066629271274385,"export_known_gbp":79543.79999999993},{"year_month":"2010-08","gross_all_gbp":674036.87,"orders_all":1402,"qty_all":471930,"guest_gbp":79475.7,"returns_all_gbp":12397.599999999999,"cancel_invoices_all":242,"known_gross_gbp":594561.17,"known_orders":1276,"active_customers":910,"uk_known_gbp":503634.17000000004,"known_returns_gbp":12303.29,"net_all_gbp":661639.27,"net_known_gbp":582257.88,"guest_share_pct":11.791001877983321,"return_rate_pct":1.8393059121528468,"export_known_gbp":90927.0},{"year_month":"2010-09","gross_all_gbp":869224.4400000001,"orders_all":1789,"qty_all":583362,"guest_gbp":63679.62999999999,"returns_all_gbp":27686.42,"cancel_invoices_all":319,"known_gross_gbp":805544.81,"known_orders":1659,"active_customers":1136,"uk_known_gbp":662371.53,"known_returns_gbp":27360.220000000005,"net_all_gbp":841538.02,"net_known_gbp":778184.5900000001,"guest_share_pct":7.326028476603809,"return_rate_pct":3.185186555499981,"export_known_gbp":143173.28000000003},{"year_month":"2010-10","gross_all_gbp":1094357.6799999997,"orders_all":2244,"qty_all":619493,"guest_gbp":82800.93,"returns_all_gbp":25451.070000000003,"cancel_invoices_all":406,"known_gross_gbp":1011556.75,"known_orders":2108,"active_customers":1492,"uk_known_gbp":868649.48,"known_returns_gbp":25232.12,"net_all_gbp":1068906.6099999996,"net_known_gbp":986324.63,"guest_share_pct":7.566167032336267,"return_rate_pct":2.3256628490970166,"export_known_gbp":142907.27000000002},{"year_month":"2010-11","gross_all_gbp":1429553.47,"orders_all":2719,"qty_all":724226,"guest_gbp":273575.07999999996,"returns_all_gbp":35098.98,"cancel_invoices_all":544,"known_gross_gbp":1155978.39,"known_orders":2570,"active_customers":1606,"uk_known_gbp":976567.18,"known_returns_gbp":34897.84,"net_all_gbp":1394454.49,"net_known_gbp":1121080.5499999998,"guest_share_pct":19.137100202345,"return_rate_pct":2.455240796274658,"export_known_gbp":179411.20999999985},{"year_month":"2010-12","gross_all_gbp":775572.2300000001,"orders_all":1550,"qty_all":357523,"guest_gbp":210372.67000000004,"returns_all_gbp":17547.86,"cancel_invoices_all":301,"known_gross_gbp":565199.56,"known_orders":1394,"active_customers":884,"uk_known_gbp":496169.17000000004,"known_returns_gbp":17305.64,"net_all_gbp":758024.3700000001,"net_known_gbp":547893.92,"guest_share_pct":27.124832718675346,"return_rate_pct":2.2625694063336947,"export_known_gbp":69030.39000000001},{"year_month":"2011-01","gross_all_gbp":670361.99,"orders_all":1081,"qty_all":386736,"guest_gbp":107679.08,"returns_all_gbp":91525.05,"cancel_invoices_all":247,"known_gross_gbp":562682.91,"known_orders":983,"active_customers":739,"uk_known_gbp":440766.93000000005,"known_returns_gbp":91252.57000000002,"net_all_gbp":578836.94,"net_known_gbp":471430.34,"guest_share_pct":16.0628259964441,"return_rate_pct":13.653078689619619,"export_known_gbp":121915.97999999998},{"year_month":"2011-02","gross_all_gbp":507783.42,"orders_all":1093,"qty_all":282622,"guest_gbp":65489.829999999994,"returns_all_gbp":8335.519999999999,"cancel_invoices_all":191,"known_gross_gbp":442293.59,"known_orders":992,"active_customers":757,"uk_known_gbp":354463.56000000006,"known_returns_gbp":8275.42,"net_all_gbp":499447.89999999997,"net_known_gbp":434018.17000000004,"guest_share_pct":12.897197391754144,"return_rate_pct":1.6415502499077261,"export_known_gbp":87830.02999999997},{"year_month":"2011-03","gross_all_gbp":689708.4900000001,"orders_all":1440,"qty_all":376144,"guest_gbp":106564.64,"returns_all_gbp":10504.3,"cancel_invoices_all":281,"known_gross_gbp":583143.85,"known_orders":1312,"active_customers":973,"uk_known_gbp":465237.12,"known_returns_gbp":10005.8,"net_all_gbp":679204.1900000001,"net_known_gbp":573138.0499999999,"guest_share_pct":15.45067830033526,"return_rate_pct":1.5230057556635264,"export_known_gbp":117906.72999999998},{"year_month":"2011-04","gross_all_gbp":515354.78,"orders_all":1235,"qty_all":307647,"guest_gbp":60913.899999999994,"returns_all_gbp":33316.06,"cancel_invoices_all":220,"known_gross_gbp":454440.88,"known_orders":1139,"active_customers":853,"uk_known_gbp":406004.55,"known_returns_gbp":33313.11,"net_all_gbp":482038.72000000003,"net_known_gbp":421127.77,"guest_share_pct":11.819799168254535,"return_rate_pct":6.464684386938256,"export_known_gbp":48436.330000000016},{"year_month":"2011-05","gross_all_gbp":739914.3500000001,"orders_all":1668,"qty_all":394641,"guest_gbp":80671.86,"returns_all_gbp":8948.23,"cancel_invoices_all":267,"known_gross_gbp":659242.49,"known_orders":1544,"active_customers":1054,"uk_known_gbp":541667.09,"known_returns_gbp":8928.25,"net_all_gbp":730966.1200000001,"net_known_gbp":650314.24,"guest_share_pct":10.90286463561627,"return_rate_pct":1.2093602455473391,"export_known_gbp":117575.40000000002},{"year_month":"2011-06","gross_all_gbp":737558.9800000001,"orders_all":1525,"qty_all":388124,"guest_gbp":84294.06,"returns_all_gbp":13713.84,"cancel_invoices_all":299,"known_gross_gbp":653264.9199999999,"known_orders":1390,"active_customers":990,"uk_known_gbp":522927.46,"known_returns_gbp":12635.71,"net_all_gbp":723845.1400000001,"net_known_gbp":640629.21,"guest_share_pct":11.428789057656106,"return_rate_pct":1.8593550308342797,"export_known_gbp":130337.4599999999},{"year_month":"2011-07","gross_all_gbp":688144.79,"orders_all":1452,"qty_all":399263,"guest_gbp":96541.0,"returns_all_gbp":11407.259999999998,"cancel_invoices_all":236,"known_gross_gbp":591603.79,"known_orders":1321,"active_customers":946,"uk_known_gbp":483223.1,"known_returns_gbp":11389.060000000001,"net_all_gbp":676737.53,"net_known_gbp":580214.73,"guest_share_pct":14.029169646114736,"return_rate_pct":1.6576831163685766,"export_known_gbp":108380.69000000006},{"year_month":"2011-08","gross_all_gbp":724196.76,"orders_all":1339,"qty_all":420689,"guest_gbp":88682.37999999999,"returns_all_gbp":22926.570000000003,"cancel_invoices_all":240,"known_gross_gbp":635514.3799999999,"known_orders":1267,"active_customers":933,"uk_known_gbp":493984.25,"known_returns_gbp":22909.25,"net_all_gbp":701270.1900000001,"net_known_gbp":612605.1299999999,"guest_share_pct":12.245619546820395,"return_rate_pct":3.1657929538375735,"export_known_gbp":141530.1299999999},{"year_month":"2011-09","gross_all_gbp":1028313.8,"orders_all":1818,"qty_all":568698,"guest_gbp":89561.17,"returns_all_gbp":16980.640000000003,"cancel_invoices_all":299,"known_gross_gbp":938752.63,"known_orders":1739,"active_customers":1259,"uk_known_gbp":789282.62,"known_returns_gbp":16943.89,"net_all_gbp":1011333.16,"net_known_gbp":921808.74,"guest_share_pct":8.709517464416017,"return_rate_pct":1.6513091626310958,"export_known_gbp":149470.01},{"year_month":"2011-10","gross_all_gbp":1103310.96,"orders_all":2005,"qty_all":619596,"guest_gbp":100984.4,"returns_all_gbp":41613.03,"cancel_invoices_all":308,"known_gross_gbp":1002326.56,"known_orders":1903,"active_customers":1361,"uk_known_gbp":811916.96,"known_returns_gbp":41284.07,"net_all_gbp":1061697.93,"net_known_gbp":961042.4900000001,"guest_share_pct":9.15285025356768,"return_rate_pct":3.771650197329681,"export_known_gbp":190409.6000000001},{"year_month":"2011-11","gross_all_gbp":1452112.69,"orders_all":2751,"qty_all":746951,"guest_gbp":315578.69,"returns_all_gbp":24991.440000000002,"cancel_invoices_all":396,"known_gross_gbp":1136534.0,"known_orders":2642,"active_customers":1660,"uk_known_gbp":967883.05,"known_returns_gbp":23431.879999999997,"net_all_gbp":1427121.25,"net_known_gbp":1113102.12,"guest_share_pct":21.73238290480059,"return_rate_pct":1.7210399834740102,"export_known_gbp":168650.94999999995},{"year_month":"2011-12","gross_all_gbp":614487.63,"orders_all":816,"qty_all":312646,"guest_gbp":102259.54999999997,"returns_all_gbp":174091.36000000002,"cancel_invoices_all":137,"known_gross_gbp":512228.07999999996,"known_orders":776,"active_customers":614,"uk_known_gbp":469329.4600000001,"known_returns_gbp":174076.06,"net_all_gbp":440396.27,"net_known_gbp":338152.01999999996,"guest_share_pct":16.641433449197336,"return_rate_pct":28.331141507274932,"export_known_gbp":42898.61999999988}],"p2":{"n_customers_known":5852,"n_repeat_customers":4234,"repeat_customer_share_pct":72.35,"repeat_net_rev_share_pct":96.68,"onetime_customer_share_pct":27.65,"onetime_net_rev_share_pct":3.32,"gini_gross":0.7408,"gini_net":0.7368,"top1_net_rev_pct":31.22,"top10_net_rev_pct":63.24,"top20_net_rev_pct":76.77,"avg_m1_retention_pct":23.34,"avg_m6_retention_pct":22.17,"avg_m12_retention_pct":22.74,"median_gap_days_all":32.0,"median_gap_1_to_2":63.0,"pct_gaps_within_180d":92.7,"overall_return_rate_all_pct":3.65,"return_rate_ex_top5_invoices_pct":2.17,"return_rate_ex_top10_invoices_pct":2.03,"top5_returns_share_of_all_returns_pct":40.48,"c_prefix_return_rows":17914,"total_return_rows":17914,"avg_active_days_per_cust":5.62,"n_unique_day_repeat_cust":4179},"pareto":[{"top_pct_customers":1,"n_customers":59,"gross_rev_gbp":5268321.47,"net_rev_gbp":5107583.03,"gross_rev_share_pct":30.87,"net_rev_share_pct":31.22,"orders_share_pct":13.04,"returns_share_pct":22.69,"min_net_rev_cutoff_gbp":26626.8},{"top_pct_customers":5,"n_customers":293,"gross_rev_gbp":8627163.93,"net_rev_gbp":8376598.69,"gross_rev_share_pct":50.54,"net_rev_share_pct":51.2,"orders_share_pct":29.98,"returns_share_pct":35.36,"min_net_rev_cutoff_gbp":8914.42},{"top_pct_customers":10,"n_customers":585,"gross_rev_gbp":10638746.68,"net_rev_gbp":10346717.73,"gross_rev_share_pct":62.33,"net_rev_share_pct":63.24,"orders_share_pct":42.89,"returns_share_pct":41.22,"min_net_rev_cutoff_gbp":5250.78},{"top_pct_customers":20,"n_customers":1170,"gross_rev_gbp":12923450.43,"net_rev_gbp":12559921.53,"gross_rev_share_pct":75.71,"net_rev_share_pct":76.77,"orders_share_pct":59.51,"returns_share_pct":51.31,"min_net_rev_cutoff_gbp":2835.36},{"top_pct_customers":50,"n_customers":2926,"gross_rev_gbp":15714505.81,"net_rev_gbp":15286612.5,"gross_rev_share_pct":92.07,"net_rev_share_pct":93.44,"orders_share_pct":84.92,"returns_share_pct":60.39,"min_net_rev_cutoff_gbp":840.25},{"top_pct_customers":100,"n_customers":5852,"gross_rev_gbp":17068567.97,"net_rev_gbp":16360020.67,"gross_rev_share_pct":100.0,"net_rev_share_pct":100.0,"orders_share_pct":100.0,"returns_share_pct":100.0,"min_net_rev_cutoff_gbp":-1343.24}],"lorenz":[{"cum_cust_pct":0.0,"cum_rev_pct":0.0},{"cum_cust_pct":1.0,"cum_rev_pct":0.0},{"cum_cust_pct":2.0,"cum_rev_pct":0.02},{"cum_cust_pct":3.0,"cum_rev_pct":0.05},{"cum_cust_pct":4.0,"cum_rev_pct":0.08},{"cum_cust_pct":5.0,"cum_rev_pct":0.12},{"cum_cust_pct":6.0,"cum_rev_pct":0.16},{"cum_cust_pct":7.0,"cum_rev_pct":0.2},{"cum_cust_pct":8.0,"cum_rev_pct":0.25},{"cum_cust_pct":9.0,"cum_rev_pct":0.3},{"cum_cust_pct":10.0,"cum_rev_pct":0.36},{"cum_cust_pct":11.0,"cum_rev_pct":0.41},{"cum_cust_pct":12.0,"cum_rev_pct":0.48},{"cum_cust_pct":13.0,"cum_rev_pct":0.54},{"cum_cust_pct":14.0,"cum_rev_pct":0.61},{"cum_cust_pct":15.0,"cum_rev_pct":0.68},{"cum_cust_pct":16.0,"cum_rev_pct":0.76},{"cum_cust_pct":17.0,"cum_rev_pct":0.84},{"cum_cust_pct":18.0,"cum_rev_pct":0.93},{"cum_cust_pct":19.0,"cum_rev_pct":1.02},{"cum_cust_pct":20.0,"cum_rev_pct":1.11},{"cum_cust_pct":21.0,"cum_rev_pct":1.21},{"cum_cust_pct":22.0,"cum_rev_pct":1.32},{"cum_cust_pct":23.0,"cum_rev_pct":1.43},{"cum_cust_pct":24.0,"cum_rev_pct":1.54},{"cum_cust_pct":25.0,"cum_rev_pct":1.66},{"cum_cust_pct":26.0,"cum_rev_pct":1.78},{"cum_cust_pct":27.0,"cum_rev_pct":1.9},{"cum_cust_pct":28.0,"cum_rev_pct":2.03},{"cum_cust_pct":29.0,"cum_rev_pct":2.16},{"cum_cust_pct":30.0,"cum_rev_pct":2.3},{"cum_cust_pct":31.0,"cum_rev_pct":2.45},{"cum_cust_pct":32.0,"cum_rev_pct":2.59},{"cum_cust_pct":33.0,"cum_rev_pct":2.75},{"cum_cust_pct":34.0,"cum_rev_pct":2.91},{"cum_cust_pct":35.0,"cum_rev_pct":3.08},{"cum_cust_pct":36.0,"cum_rev_pct":3.25},{"cum_cust_pct":37.0,"cum_rev_pct":3.44},{"cum_cust_pct":38.0,"cum_rev_pct":3.63},{"cum_cust_pct":39.0,"cum_rev_pct":3.83},{"cum_cust_pct":40.0,"cum_rev_pct":4.03},{"cum_cust_pct":41.0,"cum_rev_pct":4.25},{"cum_cust_pct":42.0,"cum_rev_pct":4.47},{"cum_cust_pct":43.0,"cum_rev_pct":4.7},{"cum_cust_pct":44.0,"cum_rev_pct":4.94},{"cum_cust_pct":45.0,"cum_rev_pct":5.19},{"cum_cust_pct":46.0,"cum_rev_pct":5.44},{"cum_cust_pct":47.0,"cum_rev_pct":5.71},{"cum_cust_pct":48.0,"cum_rev_pct":5.99},{"cum_cust_pct":49.0,"cum_rev_pct":6.27},{"cum_cust_pct":50.0,"cum_rev_pct":6.57},{"cum_cust_pct":51.0,"cum_rev_pct":6.87},{"cum_cust_pct":52.0,"cum_rev_pct":7.19},{"cum_cust_pct":53.0,"cum_rev_pct":7.52},{"cum_cust_pct":54.0,"cum_rev_pct":7.86},{"cum_cust_pct":55.0,"cum_rev_pct":8.2},{"cum_cust_pct":56.0,"cum_rev_pct":8.57},{"cum_cust_pct":57.0,"cum_rev_pct":8.94},{"cum_cust_pct":58.0,"cum_rev_pct":9.33},{"cum_cust_pct":59.0,"cum_rev_pct":9.73},{"cum_cust_pct":60.0,"cum_rev_pct":10.15},{"cum_cust_pct":61.0,"cum_rev_pct":10.57},{"cum_cust_pct":62.0,"cum_rev_pct":11.02},{"cum_cust_pct":63.0,"cum_rev_pct":11.48},{"cum_cust_pct":64.0,"cum_rev_pct":11.96},{"cum_cust_pct":65.0,"cum_rev_pct":12.46},{"cum_cust_pct":66.0,"cum_rev_pct":12.98},{"cum_cust_pct":67.0,"cum_rev_pct":13.52},{"cum_cust_pct":68.0,"cum_rev_pct":14.09},{"cum_cust_pct":69.0,"cum_rev_pct":14.68},{"cum_cust_pct":70.0,"cum_rev_pct":15.3},{"cum_cust_pct":71.0,"cum_rev_pct":15.93},{"cum_cust_pct":72.0,"cum_rev_pct":16.6},{"cum_cust_pct":73.0,"cum_rev_pct":17.3},{"cum_cust_pct":74.0,"cum_rev_pct":18.03},{"cum_cust_pct":75.0,"cum_rev_pct":18.8},{"cum_cust_pct":76.0,"cum_rev_pct":19.59},{"cum_cust_pct":77.0,"cum_rev_pct":20.43},{"cum_cust_pct":78.0,"cum_rev_pct":21.31},{"cum_cust_pct":79.0,"cum_rev_pct":22.24},{"cum_cust_pct":80.0,"cum_rev_pct":23.22},{"cum_cust_pct":81.0,"cum_rev_pct":24.27},{"cum_cust_pct":82.0,"cum_rev_pct":25.35},{"cum_cust_pct":83.0,"cum_rev_pct":26.5},{"cum_cust_pct":84.0,"cum_rev_pct":27.69},{"cum_cust_pct":85.0,"cum_rev_pct":28.98},{"cum_cust_pct":86.0,"cum_rev_pct":30.33},{"cum_cust_pct":87.0,"cum_rev_pct":31.79},{"cum_cust_pct":88.0,"cum_rev_pct":33.31},{"cum_cust_pct":89.0,"cum_rev_pct":34.96},{"cum_cust_pct":90.0,"cum_rev_pct":36.73},{"cum_cust_pct":91.0,"cum_rev_pct":38.7},{"cum_cust_pct":92.0,"cum_rev_pct":40.8},{"cum_cust_pct":93.0,"cum_rev_pct":43.15},{"cum_cust_pct":94.0,"cum_rev_pct":45.77},{"cum_cust_pct":95.0,"cum_rev_pct":48.8},{"cum_cust_pct":96.0,"cum_rev_pct":52.2},{"cum_cust_pct":97.0,"cum_rev_pct":56.3},{"cum_cust_pct":98.0,"cum_rev_pct":61.34},{"cum_cust_pct":99.0,"cum_rev_pct":68.78},{"cum_cust_pct":100.0,"cum_rev_pct":100.0}],"econ":[{"segment":"1. One-time (1 order)","n_customers":1618,"n_orders":1618,"gross_rev_gbp":555999.97,"return_value_gbp":13372.17,"net_rev_gbp":542627.8,"median_net_rev":223.95,"median_aov":228.935,"avg_orders":1.0,"dimension":"Order frequency","cust_share_pct":27.65,"net_rev_share_pct":3.32,"return_rate_pct":2.41},{"segment":"2. Light repeat (2-4)","n_customers":2093,"n_orders":5823,"gross_rev_gbp":2266091.6,"return_value_gbp":328352.35000000003,"net_rev_gbp":1937739.25,"median_net_rev":692.19,"median_aov":264.88,"avg_orders":2.78,"dimension":"Order frequency","cust_share_pct":35.77,"net_rev_share_pct":11.84,"return_rate_pct":14.49},{"segment":"3. Core repeat (5-9)","n_customers":1180,"n_orders":7756,"gross_rev_gbp":2872344.04,"return_value_gbp":69462.27,"net_rev_gbp":2802881.77,"median_net_rev":1818.645,"median_aov":292.80535714285713,"avg_orders":6.57,"dimension":"Order frequency","cust_share_pct":20.16,"net_rev_share_pct":17.13,"return_rate_pct":2.42},{"segment":"4. Power buyer (10+)","n_customers":961,"n_orders":21397,"gross_rev_gbp":11374132.36,"return_value_gbp":297360.51,"net_rev_gbp":11076771.85,"median_net_rev":5441.35,"median_aov":342.4015384615385,"avg_orders":22.27,"dimension":"Order frequency","cust_share_pct":16.42,"net_rev_share_pct":67.71,"return_rate_pct":2.61},{"segment":"Export (Non-UK)","n_customers":518,"n_orders":3233,"gross_rev_gbp":2779809.2199999997,"return_value_gbp":82168.37,"net_rev_gbp":2697640.85,"median_net_rev":1079.94,"median_aov":395.865,"avg_orders":6.24,"dimension":"Geography","cust_share_pct":8.85,"net_rev_share_pct":16.49,"return_rate_pct":2.96},{"segment":"United Kingdom","n_customers":5334,"n_orders":33361,"gross_rev_gbp":14288758.75,"return_value_gbp":626378.93,"net_rev_gbp":13662379.82,"median_net_rev":814.4550000000002,"median_aov":269.64458333333334,"avg_orders":6.25,"dimension":"Geography","cust_share_pct":91.15,"net_rev_share_pct":83.51,"return_rate_pct":4.38},{"segment":"Regular retail-proxy","n_customers":4612,"n_orders":25285,"gross_rev_gbp":6919901.57,"return_value_gbp":151550.76,"net_rev_gbp":6768350.81,"median_net_rev":647.0799999999999,"median_aov":233.17426829268294,"avg_orders":5.48,"dimension":"Order scale proxy","cust_share_pct":78.81,"net_rev_share_pct":41.37,"return_rate_pct":2.19},{"segment":"Wholesale-proxy (AOV >= \u00a31k or qty >= 300)","n_customers":1240,"n_orders":11309,"gross_rev_gbp":10148666.4,"return_value_gbp":556996.54,"net_rev_gbp":9591669.86,"median_net_rev":2377.8050000000003,"median_aov":579.474909090909,"avg_orders":9.12,"dimension":"Order scale proxy","cust_share_pct":21.19,"net_rev_share_pct":58.63,"return_rate_pct":5.49}],"countries":[{"country":"United Kingdom","n_customers":5334,"n_orders":33361,"gross_rev_gbp":14288758.75,"return_value_gbp":626378.93,"net_rev_gbp":13662379.82,"median_aov":269.64458333333334,"repeat_rate_pct":72.51593550806149,"rev_share_pct":83.51,"return_rate_pct":4.38},{"country":"EIRE","n_customers":3,"n_orders":528,"gross_rev_gbp":586626.08,"return_value_gbp":19048.93,"net_rev_gbp":567577.15,"median_aov":1027.5827272727272,"repeat_rate_pct":100.0,"rev_share_pct":3.47,"return_rate_pct":3.25},{"country":"Netherlands","n_customers":22,"n_orders":216,"gross_rev_gbp":549773.41,"return_value_gbp":3677.9799999999996,"net_rev_gbp":546095.4299999999,"median_aov":312.76875,"repeat_rate_pct":68.18181818181817,"rev_share_pct":3.34,"return_rate_pct":0.67},{"country":"Germany","n_customers":107,"n_orders":754,"gross_rev_gbp":384082.98,"return_value_gbp":8720.94,"net_rev_gbp":375362.04,"median_aov":390.8866666666667,"repeat_rate_pct":78.50467289719626,"rev_share_pct":2.29,"return_rate_pct":2.27},{"country":"France","n_customers":91,"n_orders":586,"gross_rev_gbp":307923.08,"return_value_gbp":17643.69,"net_rev_gbp":290279.39,"median_aov":335.01,"repeat_rate_pct":70.32967032967034,"rev_share_pct":1.77,"return_rate_pct":5.73},{"country":"Australia","n_customers":14,"n_orders":74,"gross_rev_gbp":161989.92,"return_value_gbp":1379.3,"net_rev_gbp":160610.62,"median_aov":325.0895833333333,"repeat_rate_pct":64.28571428571429,"rev_share_pct":0.98,"return_rate_pct":0.85},{"country":"Switzerland","n_customers":21,"n_orders":78,"gross_rev_gbp":91903.94,"return_value_gbp":1302.8799999999999,"net_rev_gbp":90601.06,"median_aov":626.88,"repeat_rate_pct":85.71428571428571,"rev_share_pct":0.55,"return_rate_pct":1.42},{"country":"Spain","n_customers":36,"n_orders":141,"gross_rev_gbp":97270.53,"return_value_gbp":12965.14,"net_rev_gbp":84305.39,"median_aov":371.23249999999996,"repeat_rate_pct":69.44444444444444,"rev_share_pct":0.52,"return_rate_pct":13.33},{"country":"Sweden","n_customers":19,"n_orders":98,"gross_rev_gbp":86045.14,"return_value_gbp":1973.97,"net_rev_gbp":84071.16999999998,"median_aov":340.745,"repeat_rate_pct":42.10526315789473,"rev_share_pct":0.51,"return_rate_pct":2.29},{"country":"Denmark","n_customers":11,"n_orders":55,"gross_rev_gbp":72710.15,"return_value_gbp":4077.2999999999997,"net_rev_gbp":68632.84999999999,"median_aov":473.68000000000006,"repeat_rate_pct":90.9090909090909,"rev_share_pct":0.42,"return_rate_pct":5.61},{"country":"Belgium","n_customers":27,"n_orders":154,"gross_rev_gbp":60313.84,"return_value_gbp":522.64,"net_rev_gbp":59791.200000000004,"median_aov":341.095,"repeat_rate_pct":77.77777777777779,"rev_share_pct":0.37,"return_rate_pct":0.87},{"country":"Portugal","n_customers":23,"n_orders":83,"gross_rev_gbp":46609.520000000004,"return_value_gbp":630.28,"net_rev_gbp":45979.24,"median_aov":351.1127272727273,"repeat_rate_pct":78.26086956521739,"rev_share_pct":0.28,"return_rate_pct":1.35},{"country":"Channel Islands","n_customers":13,"n_orders":54,"gross_rev_gbp":44030.33,"return_value_gbp":2188.52,"net_rev_gbp":41841.81,"median_aov":872.7883333333334,"repeat_rate_pct":92.3076923076923,"rev_share_pct":0.26,"return_rate_pct":4.97},{"country":"Japan","n_customers":10,"n_orders":33,"gross_rev_gbp":43023.909999999996,"return_value_gbp":3277.14,"net_rev_gbp":39746.77,"median_aov":371.7593181818181,"repeat_rate_pct":70.0,"rev_share_pct":0.24,"return_rate_pct":7.62},{"country":"Norway","n_customers":12,"n_orders":39,"gross_rev_gbp":38575.36,"return_value_gbp":161.68,"net_rev_gbp":38413.68,"median_aov":654.3476666666667,"repeat_rate_pct":50.0,"rev_share_pct":0.23,"return_rate_pct":0.42}],"gaps":[{"transition":"All repeat gaps","n_gaps":27026,"median_days":32.0,"mean_days":59.3,"p25_days":13.0,"p75_days":70.0,"p90_days":148.0,"pct_within_30d":49.0,"pct_within_90d":80.6,"pct_within_180d":92.7,"pct_over_180d":7.3},{"transition":"1st to 2nd order day","n_gaps":4179,"median_days":63.0,"mean_days":106.2,"p25_days":28.0,"p75_days":141.0,"p90_days":273.2,"pct_within_30d":26.7,"pct_within_90d":60.9,"pct_within_180d":81.5,"pct_over_180d":18.5},{"transition":"2nd to 3rd order day","n_gaps":3169,"median_days":52.0,"mean_days":89.1,"p25_days":24.0,"p75_days":118.0,"p90_days":219.0,"pct_within_30d":31.2,"pct_within_90d":67.5,"pct_within_180d":85.5,"pct_over_180d":14.5},{"transition":"3rd to 4th order day","n_gaps":2530,"median_days":47.0,"mean_days":78.7,"p25_days":22.0,"p75_days":102.0,"p90_days":196.0,"pct_within_30d":34.4,"pct_within_90d":71.4,"pct_within_180d":88.5,"pct_over_180d":11.5},{"transition":"4th+ order day","n_gaps":17148,"median_days":22.0,"mean_days":39.5,"p25_days":9.0,"p75_days":49.0,"p90_days":95.0,"pct_within_30d":60.0,"pct_within_90d":89.2,"pct_within_180d":97.4,"pct_over_180d":2.6}],"gap_hist":[{"bin":"1-7d","n_gaps":4252,"share_pct":15.73},{"bin":"8-14d","n_gaps":3477,"share_pct":12.87},{"bin":"15-30d","n_gaps":5526,"share_pct":20.45},{"bin":"31-60d","n_gaps":5891,"share_pct":21.8},{"bin":"61-90d","n_gaps":2636,"share_pct":9.75},{"bin":"91-120d","n_gaps":1604,"share_pct":5.94},{"bin":"121-180d","n_gaps":1677,"share_pct":6.21},{"bin":"181-270d","n_gaps":1037,"share_pct":3.84},{"bin":"271-365d","n_gaps":603,"share_pct":2.23},{"bin":"365d+","n_gaps":323,"share_pct":1.2}],"coh_act":[{"cohort":"2009-12","size":951.0,"vals":[35.0,33.3,42.5,37.9,36.0,37.6,34.4,33.8,36.2,42.2,49.6,37.6]},{"cohort":"2010-01","size":368.0,"vals":[21.5,32.1,31.5,27.2,31.0,26.9,23.4,28.5,32.6,31.0,17.9,22.8]},{"cohort":"2010-02","size":375.0,"vals":[23.5,22.7,29.3,24.5,19.7,19.2,28.8,25.6,27.7,11.5,12.5,15.2]},{"cohort":"2010-03","size":441.0,"vals":[19.1,23.1,24.3,23.1,20.4,24.7,30.6,27.7,10.9,11.6,14.5,19.9]},{"cohort":"2010-04","size":294.0,"vals":[19.1,19.1,16.0,18.4,22.1,27.6,26.5,10.5,10.9,7.5,13.9,14.3]},{"cohort":"2010-05","size":255.0,"vals":[15.7,16.9,17.6,17.6,25.5,21.2,12.6,5.9,8.2,11.4,13.3,15.3]},{"cohort":"2010-06","size":267.0,"vals":[17.6,18.7,20.6,23.2,28.5,12.7,9.0,8.2,11.2,10.5,13.9,15.0]},{"cohort":"2010-07","size":185.0,"vals":[15.7,18.4,29.7,29.2,14.1,11.3,14.6,14.6,11.3,13.5,14.6,13.0]},{"cohort":"2010-08","size":163.0,"vals":[19.6,28.8,32.5,16.6,11.7,9.8,12.9,13.5,12.9,12.9,11.7,14.7]},{"cohort":"2010-09","size":239.0,"vals":[23.0,23.4,13.0,8.8,10.5,13.8,9.6,13.0,13.0,12.1,10.0,22.6]},{"cohort":"2010-10","size":375.0,"vals":[25.9,14.7,12.5,8.8,8.3,13.1,13.9,10.7,9.3,10.7,12.8,19.2]},{"cohort":"2010-11","size":326.0,"vals":[17.5,9.5,9.5,7.7,8.9,12.9,10.1,8.6,9.2,11.0,14.7,25.1]},{"cohort":"2010-12","size":76.0,"vals":[9.2,5.3,9.2,11.8,6.6,5.3,9.2,5.3,2.6,9.2,19.7,2.6]}],"coh_rev":[{"cohort":"2009-12","size":677916.0,"vals":[55.4,43.2,55.4,44.7,44.6,44.2,46.0,48.4,55.1,66.5,83.8,50.4]},{"cohort":"2010-01","size":157879.0,"vals":[24.5,31.1,35.6,36.4,38.0,32.7,29.7,37.0,46.5,47.6,24.8,26.6]},{"cohort":"2010-02","size":166559.0,"vals":[19.6,31.9,32.0,25.9,23.6,22.6,31.3,31.6,32.5,14.5,11.2,16.4]},{"cohort":"2010-03","size":208717.0,"vals":[23.8,24.7,30.8,23.9,26.7,31.4,38.9,36.5,10.1,48.5,14.9,20.7]},{"cohort":"2010-04","size":122829.0,"vals":[15.2,16.7,24.4,18.1,24.9,28.1,26.5,8.2,14.1,5.2,13.7,12.8]},{"cohort":"2010-05","size":109694.0,"vals":[12.3,12.7,11.8,15.3,28.2,21.0,8.2,5.4,6.4,8.4,11.8,15.7]},{"cohort":"2010-06","size":127950.0,"vals":[12.4,17.3,20.1,27.2,37.3,12.2,13.4,18.6,22.0,9.4,23.3,31.3]},{"cohort":"2010-07","size":69167.0,"vals":[11.9,19.4,35.0,40.5,12.7,12.6,14.7,14.3,14.1,12.9,18.1,17.3]},{"cohort":"2010-08","size":60500.0,"vals":[18.7,31.3,39.2,23.2,9.0,8.4,12.4,16.1,16.1,11.8,11.4,16.7]},{"cohort":"2010-09","size":158435.0,"vals":[21.1,19.5,7.6,15.9,5.2,16.4,6.6,18.5,9.0,12.6,16.7,68.1]},{"cohort":"2010-10","size":176674.0,"vals":[25.7,10.5,13.3,7.1,6.2,9.9,9.0,12.5,11.0,7.7,11.9,28.1]},{"cohort":"2010-11","size":151528.0,"vals":[16.3,9.8,6.3,5.8,7.2,10.3,7.6,6.3,7.5,9.6,13.1,26.4]},{"cohort":"2010-12","size":26864.0,"vals":[8.3,26.1,5.1,22.4,4.0,2.6,18.1,2.2,1.9,5.9,31.6,1.7]}],"top_ret_inv":[{"invoice":"C581484","year_month":"2011-12","country":"United Kingdom","customer_id":16446.0,"n_lines":1,"abs_qty":80995,"abs_val_gbp":168469.6,"top_item":"PAPER CRAFT , LITTLE BIRDIE"},{"invoice":"C541433","year_month":"2011-01","country":"United Kingdom","customer_id":12346.0,"n_lines":1,"abs_qty":74215,"abs_val_gbp":77183.6,"top_item":"MEDIUM CERAMIC TOP STORAGE JAR"},{"invoice":"C550456","year_month":"2011-04","country":"United Kingdom","customer_id":15749.0,"n_lines":5,"abs_qty":9014,"abs_val_gbp":22998.4,"top_item":"DOORMAT FAIRY CAKE"},{"invoice":"C524235","year_month":"2010-09","country":"France","customer_id":14277.0,"n_lines":45,"abs_qty":87167,"abs_val_gbp":11880.84,"top_item":"POP ART PEN CASE & PENS"},{"invoice":"C570556","year_month":"2011-10","country":"United Kingdom","customer_id":16029.0,"n_lines":9,"abs_qty":4896,"abs_val_gbp":9466.56,"top_item":"FELTCRAFT CUSHION RABBIT"},{"invoice":"C513771","year_month":"2010-06","country":"United Kingdom","customer_id":16754.0,"n_lines":14,"abs_qty":6584,"abs_val_gbp":7500.32,"top_item":"SKULLS  STICKERS"},{"invoice":"C529352","year_month":"2010-10","country":"United Kingdom","customer_id":17450.0,"n_lines":9,"abs_qty":2760,"abs_val_gbp":6325.08,"top_item":"WOODEN PICTURE FRAME WHITE FINISH"},{"invoice":"C508132","year_month":"2010-05","country":"United Kingdom","customer_id":12931.0,"n_lines":11,"abs_qty":3564,"abs_val_gbp":4815.8,"top_item":"INFLATABLE POLITICAL GLOBE"},{"invoice":"C508134","year_month":"2010-05","country":"United Kingdom","customer_id":12931.0,"n_lines":11,"abs_qty":3560,"abs_val_gbp":4798.8,"top_item":"INFLATABLE POLITICAL GLOBE"},{"invoice":"C527790","year_month":"2010-10","country":"Spain","customer_id":12454.0,"n_lines":8,"abs_qty":2232,"abs_val_gbp":4733.52,"top_item":"CALENDAR PAPER CUT DESIGN"},{"invoice":"C562375","year_month":"2011-08","country":"EIRE","customer_id":14911.0,"n_lines":31,"abs_qty":2270,"abs_val_gbp":4345.1,"top_item":"BOX OF 6 MINI VINTAGE CRACKERS"},{"invoice":"C531557","year_month":"2010-11","country":"Spain","customer_id":12454.0,"n_lines":8,"abs_qty":2232,"abs_val_gbp":4098.96,"top_item":"CALENDAR PAPER CUT DESIGN"},{"invoice":"C565044","year_month":"2011-08","country":"United Kingdom","customer_id":12931.0,"n_lines":7,"abs_qty":1161,"abs_val_gbp":3969.9300000000003,"top_item":"JINGLE BELL HEART ANTIQUE SILVER"},{"invoice":"C567527","year_month":"2011-09","country":"United Kingdom","customer_id":17450.0,"n_lines":1,"abs_qty":756,"abs_val_gbp":3825.3599999999997,"top_item":"PANTRY CHOPPING BOARD"},{"invoice":"C524154","year_month":"2010-09","country":"EIRE","customer_id":14911.0,"n_lines":21,"abs_qty":1996,"abs_val_gbp":3726.68,"top_item":"WHITE WOOD GARDEN PLANT LADDER"}],"ret_qty":[{"qty_bin":"1 unit","gross_gbp":1318278.8,"sales_lines":274303,"ret_gbp":45278.55,"ret_lines":7456,"return_rate_val_pct":3.43,"return_line_ratio_pct":2.72},{"qty_bin":"2-5 units","gross_gbp":3408453.84,"sales_lines":317102,"ret_gbp":66642.34,"ret_lines":5368,"return_rate_val_pct":1.96,"return_line_ratio_pct":1.69},{"qty_bin":"6-12 units","gross_gbp":5212498.41,"sales_lines":277672,"ret_gbp":70589.31,"ret_lines":3009,"return_rate_val_pct":1.35,"return_line_ratio_pct":1.08},{"qty_bin":"13-24 units","gross_gbp":2350689.07,"sales_lines":70938,"ret_gbp":37272.03,"ret_lines":903,"return_rate_val_pct":1.59,"return_line_ratio_pct":1.27},{"qty_bin":"25-99 units","gross_gbp":3266190.53,"sales_lines":49859,"ret_gbp":66179.43000000001,"ret_lines":735,"return_rate_val_pct":2.03,"return_line_ratio_pct":1.47},{"qty_bin":"100-499 units","gross_gbp":2989153.88,"sales_lines":12325,"ret_gbp":108696.9,"ret_lines":356,"return_rate_val_pct":3.64,"return_line_ratio_pct":2.89},{"qty_bin":"500+ units","gross_gbp":1097427.62,"sales_lines":1015,"ret_gbp":321767.41000000003,"ret_lines":87,"return_rate_val_pct":29.32,"return_line_ratio_pct":8.57}],"ret_geo":[{"group":"United Kingdom","gross_gbp":16799849.9,"ret_gbp":632076.84,"ret_invoices":6594,"return_rate_pct":3.76},{"group":"Export (Non-UK)","gross_gbp":2842842.25,"ret_gbp":84349.13,"ret_invoices":811,"return_rate_pct":2.97}],"ret_sku_val":[{"stock_code":"23843","canon_desc":"PAPER CRAFT , LITTLE BIRDIE","gross_sales_gbp":168469.6,"sold_qty":80995,"sold_orders":1,"ret_val_gbp":168469.6,"ret_qty":80995.0,"ret_lines":1.0,"ret_invoices":1.0,"return_rate_pct":100.0},{"stock_code":"23166","canon_desc":"MEDIUM CERAMIC TOP STORAGE JAR","gross_sales_gbp":81700.92000000001,"sold_qty":78033,"sold_orders":247,"ret_val_gbp":77479.64,"ret_qty":74494.0,"ret_lines":10.0,"ret_invoices":10.0,"return_rate_pct":94.83},{"stock_code":"22423","canon_desc":"REGENCY CAKESTAND 3 TIER","gross_sales_gbp":330590.32,"sold_qty":26478,"sold_orders":3918,"ret_val_gbp":16545.3,"ret_qty":1450.0,"ret_lines":341.0,"ret_invoices":341.0,"return_rate_pct":5.0},{"stock_code":"85123A","canon_desc":"WHITE HANGING HEART T-LIGHT HOLDER","gross_sales_gbp":257724.71,"sold_qty":94203,"sold_orders":5365,"ret_val_gbp":9387.1,"ret_qty":3637.0,"ret_lines":134.0,"ret_invoices":134.0,"return_rate_pct":3.64},{"stock_code":"71477","canon_desc":"COLOUR GLASS. STAR T-LIGHT HOLDER","gross_sales_gbp":44680.75,"sold_qty":15089,"sold_orders":809,"ret_val_gbp":7164.12,"ret_qty":2574.0,"ret_lines":67.0,"ret_invoices":67.0,"return_rate_pct":16.03},{"stock_code":"21108","canon_desc":"FAIRY CAKE FLANNEL ASSORTED COLOUR","gross_sales_gbp":25407.27,"sold_qty":12962,"sold_orders":613,"ret_val_gbp":6614.370000000001,"ret_qty":3159.0,"ret_lines":4.0,"ret_invoices":4.0,"return_rate_pct":26.03},{"stock_code":"79323W","canon_desc":"WHITE CHERRY LIGHTS","gross_sales_gbp":18048.72,"sold_qty":3004,"sold_orders":349,"ret_val_gbp":6421.1,"ret_qty":1088.0,"ret_lines":126.0,"ret_invoices":124.0,"return_rate_pct":35.58},{"stock_code":"21843","canon_desc":"RED RETROSPOT CAKE STAND","gross_sales_gbp":64918.299999999996,"sold_qty":6128,"sold_orders":1527,"ret_val_gbp":5270.25,"ret_qty":587.0,"ret_lines":155.0,"ret_invoices":154.0,"return_rate_pct":8.12},{"stock_code":"84078A","canon_desc":"SET/4 WHITE RETRO STORAGE CUBES","gross_sales_gbp":43844.96000000001,"sold_qty":1128,"sold_orders":328,"ret_val_gbp":5187.650000000001,"ret_qty":147.0,"ret_lines":20.0,"ret_invoices":20.0,"return_rate_pct":11.83},{"stock_code":"23113","canon_desc":"PANTRY CHOPPING BOARD","gross_sales_gbp":5868.5,"sold_qty":1154,"sold_orders":57,"ret_val_gbp":4803.0599999999995,"ret_qty":946.0,"ret_lines":6.0,"ret_invoices":6.0,"return_rate_pct":81.84},{"stock_code":"48185","canon_desc":"DOORMAT FAIRY CAKE","gross_sales_gbp":45723.840000000004,"sold_qty":6822,"sold_orders":983,"ret_val_gbp":4678.68,"ret_qty":692.0,"ret_lines":8.0,"ret_invoices":8.0,"return_rate_pct":10.23},{"stock_code":"47566B","canon_desc":"TEA TIME PARTY BUNTING","gross_sales_gbp":25803.49,"sold_qty":5801,"sold_orders":761,"ret_val_gbp":4490.5,"ret_qty":1635.0,"ret_lines":11.0,"ret_invoices":11.0,"return_rate_pct":17.4},{"stock_code":"22138","canon_desc":"BAKING SET 9 PIECE RETROSPOT","gross_sales_gbp":45882.01,"sold_qty":9366,"sold_orders":1914,"ret_val_gbp":4052.9500000000003,"ret_qty":859.0,"ret_lines":209.0,"ret_invoices":209.0,"return_rate_pct":8.83},{"stock_code":"79323P","canon_desc":"PINK CHERRY LIGHTS","gross_sales_gbp":13787.93,"sold_qty":2281,"sold_orders":265,"ret_val_gbp":4021.35,"ret_qty":693.0,"ret_lines":86.0,"ret_invoices":86.0,"return_rate_pct":29.17},{"stock_code":"21175","canon_desc":"GIN + TONIC DIET METAL SIGN","gross_sales_gbp":43851.48,"sold_qty":20676,"sold_orders":1659,"ret_val_gbp":3785.58,"ret_qty":2035.0,"ret_lines":12.0,"ret_invoices":12.0,"return_rate_pct":8.63}],"clv_audit":{"cal_customers":4908,"holdout_days":192,"holdout_weeks":27.43,"actual_holdout_buyers":2597,"actual_holdout_reorder_rate_pct":52.91,"bgnbd_params":{"r":0.6880186760238888,"alpha":9.566898792986787,"a":0.14897741510005671,"b":3.2141616943761204,"ll":-57005.45487808461,"converged":true},"gg_params":{"p":4.271571226026764,"q":3.342043031107862,"v":225.65758528189565,"pop_mean_gbp":411.56905975756746,"ll":-22349.612337068622,"converged":true},"freq_monetary_pearson_r":0.0943,"freq_monetary_pearson_p":0.0,"freq_monetary_spearman_rho":0.2109,"freq_monetary_spearman_p":0.0,"orders_bgnbd":{"actual_total":8092.0,"pred_total":7959.08,"agg_bias_pct":-1.64,"mae":1.087,"rmse":1.863,"spearman_rho":0.6279},"orders_naive_runrate":{"actual_total":8092.0,"pred_total":12765.46,"agg_bias_pct":57.75,"mae":1.575,"rmse":2.372,"spearman_rho":0.5683},"revenue_clv":{"actual_total":4696708.14,"pred_total":3937265.51,"agg_bias_pct":-16.17,"mae":631.139,"rmse":3491.699,"spearman_rho":0.6231},"revenue_naive_runrate":{"actual_total":4696708.14,"pred_total":5962521.75,"agg_bias_pct":26.95,"mae":808.571,"rmse":3537.466,"spearman_rho":0.5826},"full_2yr_bgnbd_params":{"r":0.6691654970775257,"alpha":9.124005489447367,"a":0.10991541312637185,"b":2.433251908909924,"ll":-85553.97568433314,"converged":true},"full_2yr_gg_params":{"p":3.697418228020944,"q":3.416229450170078,"v":264.9491893322715,"pop_mean_gbp":405.4366451280349,"ll":-28233.770529133584,"converged":true},"full_pred_next6m_total_rev_gbp_m":4.62,"chosen_k":5,"chosen_k_silhouette":0.2645,"chosen_k_ari_ward":0.3868,"best_ml_model":"Random Forest","at_risk_pool_n":408,"at_risk_baseline_reorder_pct":38.24,"at_risk_avg_rev_p95cap_gbp":702.5,"at_risk_mde_pp":13.48,"lapsed_rep_pool_n":1636,"lapsed_rep_baseline_reorder_pct":48.78,"lapsed_rep_avg_rev_p95cap_gbp":696.9,"lapsed_rep_mde_pp":6.92},"clv_freq":[{"x_bin":"0 (One-time)","n_customers":1606,"avg_p_alive":1.0,"actual_reorder_pct":27.397260273972602,"actual_avg_orders":0.4919053549190536,"pred_avg_orders_bgnbd":0.5339603379186538,"pred_avg_orders_naive":1.4548803744781516,"actual_total_rev":441610.19,"pred_total_rev_clv":352937.05608537147},{"x_bin":"1 repeat","n_customers":883,"avg_p_alive":0.8392635777537495,"actual_reorder_pct":41.78935447338618,"actual_avg_orders":0.7633069082672707,"pred_avg_orders_bgnbd":0.818765275292061,"pred_avg_orders_naive":1.6944084991547321,"actual_total_rev":226940.42,"pred_total_rev_clv":277722.27000877925},{"x_bin":"2 repeats","n_customers":563,"avg_p_alive":0.8539155030654297,"actual_reorder_pct":58.792184724689164,"actual_avg_orders":1.1492007104795736,"pred_avg_orders_bgnbd":1.1529165675290387,"pred_avg_orders_naive":2.0223225811764687,"actual_total_rev":283089.07,"pred_total_rev_clv":271655.1214447541},{"x_bin":"3-4 repeats","n_customers":714,"avg_p_alive":0.8683691103407445,"actual_reorder_pct":65.68627450980392,"actual_avg_orders":1.5364145658263306,"pred_avg_orders_bgnbd":1.518082326038536,"pred_avg_orders_naive":2.3617479686813687,"actual_total_rev":454771.48,"pred_total_rev_clv":432863.4409305021},{"x_bin":"5-9 repeats","n_customers":686,"avg_p_alive":0.9007827040511283,"actual_reorder_pct":83.09037900874635,"actual_avg_orders":2.479591836734694,"pred_avg_orders_bgnbd":2.533097339652831,"pred_avg_orders_naive":3.574000354512612,"actual_total_rev":875920.54,"pred_total_rev_clv":747191.1415228305},{"x_bin":"10+ repeats","n_customers":456,"avg_p_alive":0.9307297374846667,"actual_reorder_pct":91.66666666666666,"actual_avg_orders":6.980263157894737,"pred_avg_orders_bgnbd":6.376884587127154,"pred_avg_orders_naive":8.017839428836197,"actual_total_rev":2414376.44,"pred_total_rev_clv":1854896.4830329125}],"sweep":[{"k":2,"inertia":19408.7,"silhouette":0.3258,"calinski_harabasz":2969.3,"ari_vs_ward":0.6122,"min_cluster_pct":42.05},{"k":3,"inertia":15323.4,"silhouette":0.349,"calinski_harabasz":2659.8,"ari_vs_ward":0.6335,"min_cluster_pct":3.16},{"k":4,"inertia":12449.3,"silhouette":0.2674,"calinski_harabasz":2632.3,"ari_vs_ward":0.4464,"min_cluster_pct":3.02},{"k":5,"inertia":10670.5,"silhouette":0.2645,"calinski_harabasz":2546.6,"ari_vs_ward":0.3868,"min_cluster_pct":3.02},{"k":6,"inertia":9606.8,"silhouette":0.2514,"calinski_harabasz":2391.9,"ari_vs_ward":0.3563,"min_cluster_pct":3.01},{"k":7,"inertia":8732.3,"silhouette":0.2491,"calinski_harabasz":2290.1,"ari_vs_ward":0.402,"min_cluster_pct":2.97},{"k":8,"inertia":8095.0,"silhouette":0.2525,"calinski_harabasz":2182.8,"ari_vs_ward":0.4149,"min_cluster_pct":1.47}],"segments":[{"segment_name":"Champions & VIP Buyers","n_customers":1161,"median_recency_days":17.0,"median_order_days":12.0,"median_orders":13.0,"median_net_rev_gbp":5083.06,"total_net_rev_gbp":12296835.71,"mean_aov_gbp":541.5344161282851,"mean_return_rate_pct":1.923848744519463,"mean_p_alive":0.9521906756060275,"pred_next6m_rev_gbp":3048798.8789138896,"uk_share_pct":90.0947459086994,"cust_share_pct":19.84,"rev_share_pct":75.16},{"segment_name":"Lapsed Mid-Value Buyers","n_customers":1674,"median_recency_days":296.5,"median_order_days":2.0,"median_orders":2.0,"median_net_rev_gbp":829.365,"total_net_rev_gbp":1935183.24,"mean_aov_gbp":521.471922507633,"mean_return_rate_pct":1.1425045971029582,"mean_p_alive":0.8576341311646024,"pred_next6m_rev_gbp":450076.2518671047,"uk_share_pct":87.57467144563918,"cust_share_pct":28.61,"rev_share_pct":11.83},{"segment_name":"Growing Loyal Buyers","n_customers":1418,"median_recency_days":25.0,"median_order_days":4.0,"median_orders":5.0,"median_net_rev_gbp":1049.47,"total_net_rev_gbp":1652356.87,"mean_aov_gbp":251.5780891286927,"mean_return_rate_pct":1.228942365954606,"mean_p_alive":0.9508457095076008,"pred_next6m_rev_gbp":763822.47714824,"uk_share_pct":92.94781382228491,"cust_share_pct":24.23,"rev_share_pct":10.1},{"segment_name":"Dormant / One-Time","n_customers":1422,"median_recency_days":378.0,"median_order_days":1.0,"median_orders":1.0,"median_net_rev_gbp":190.5,"total_net_rev_gbp":318057.78,"mean_aov_gbp":143.92981710870004,"mean_return_rate_pct":0.58306806703342,"mean_p_alive":0.9146959348631213,"pred_next6m_rev_gbp":227276.7863453256,"uk_share_pct":94.86638537271449,"cust_share_pct":24.3,"rev_share_pct":1.94},{"segment_name":"Return-Heavy Accounts","n_customers":177,"median_recency_days":280.0,"median_order_days":2.0,"median_orders":2.0,"median_net_rev_gbp":327.48,"total_net_rev_gbp":157587.07,"mean_aov_gbp":1053.4812957550296,"mean_return_rate_pct":41.08810346667132,"mean_p_alive":0.845246970579532,"pred_next6m_rev_gbp":127587.24082248744,"uk_share_pct":87.57062146892656,"cust_share_pct":3.02,"rev_share_pct":0.96}],"ml_comp":[{"model":"Random Forest","roc_auc":0.8085,"pr_auc":0.8392,"brier_score":0.1772,"log_loss":0.5258,"top10_capture_pct":18.25,"top20_capture_pct":35.23,"top10_lift":1.82,"top20_lift":1.76},{"model":"Gradient Boosting (HistGBM)","roc_auc":0.8074,"pr_auc":0.836,"brier_score":0.1783,"log_loss":0.5298,"top10_capture_pct":18.21,"top20_capture_pct":34.89,"top10_lift":1.82,"top20_lift":1.74},{"model":"BG/NBD (Unsupervised Baseline)","roc_auc":0.807,"pr_auc":0.8356,"brier_score":0.186,"log_loss":0.5516,"top10_capture_pct":18.25,"top20_capture_pct":34.81,"top10_lift":1.82,"top20_lift":1.74},{"model":"Logistic Regression","roc_auc":0.8047,"pr_auc":0.8307,"brier_score":0.1801,"log_loss":0.5354,"top10_capture_pct":18.1,"top20_capture_pct":34.66,"top10_lift":1.81,"top20_lift":1.73}],"lift":[{"decile":1,"n_customers":491,"avg_pred_prob_pct":95.67879593315864,"actual_reorder_pct":96.5376782077393,"actual_buyers":474,"actual_hold_rev_gbp":2546532.29,"lift_vs_avg":1.82,"cum_buyers_capture_pct":18.25,"cum_rev_capture_pct":54.22},{"decile":2,"n_customers":491,"avg_pred_prob_pct":87.48155525139424,"actual_reorder_pct":89.81670061099797,"actual_buyers":441,"actual_hold_rev_gbp":734700.0900000001,"lift_vs_avg":1.7,"cum_buyers_capture_pct":35.23,"cum_rev_capture_pct":69.86},{"decile":3,"n_customers":491,"avg_pred_prob_pct":75.39756209900685,"actual_reorder_pct":76.37474541751527,"actual_buyers":375,"actual_hold_rev_gbp":440114.33,"lift_vs_avg":1.44,"cum_buyers_capture_pct":49.67,"cum_rev_capture_pct":79.23},{"decile":4,"n_customers":490,"avg_pred_prob_pct":63.84296503258267,"actual_reorder_pct":62.244897959183675,"actual_buyers":305,"actual_hold_rev_gbp":217166.31,"lift_vs_avg":1.18,"cum_buyers_capture_pct":61.42,"cum_rev_capture_pct":83.86},{"decile":5,"n_customers":491,"avg_pred_prob_pct":54.76384645056831,"actual_reorder_pct":51.73116089613035,"actual_buyers":254,"actual_hold_rev_gbp":193153.46,"lift_vs_avg":0.98,"cum_buyers_capture_pct":71.2,"cum_rev_capture_pct":87.97},{"decile":6,"n_customers":491,"avg_pred_prob_pct":46.67845553026559,"actual_reorder_pct":49.89816700610998,"actual_buyers":245,"actual_hold_rev_gbp":161614.5,"lift_vs_avg":0.94,"cum_buyers_capture_pct":80.63,"cum_rev_capture_pct":91.41},{"decile":7,"n_customers":490,"avg_pred_prob_pct":38.50278898609364,"actual_reorder_pct":30.612244897959183,"actual_buyers":150,"actual_hold_rev_gbp":251919.49,"lift_vs_avg":0.58,"cum_buyers_capture_pct":86.41,"cum_rev_capture_pct":96.77},{"decile":8,"n_customers":491,"avg_pred_prob_pct":32.01166992315889,"actual_reorder_pct":35.234215885947044,"actual_buyers":173,"actual_hold_rev_gbp":83584.56000000001,"lift_vs_avg":0.67,"cum_buyers_capture_pct":93.07,"cum_rev_capture_pct":98.55},{"decile":9,"n_customers":491,"avg_pred_prob_pct":22.906769532616273,"actual_reorder_pct":24.84725050916497,"actual_buyers":122,"actual_hold_rev_gbp":51660.27,"lift_vs_avg":0.47,"cum_buyers_capture_pct":97.77,"cum_rev_capture_pct":99.65},{"decile":10,"n_customers":491,"avg_pred_prob_pct":11.673735682437169,"actual_reorder_pct":11.812627291242363,"actual_buyers":58,"actual_hold_rev_gbp":16262.84,"lift_vs_avg":0.22,"cum_buyers_capture_pct":100.0,"cum_rev_capture_pct":100.0}],"feat_imp":[{"feature":"recency_cal_days","importance_mean":0.1271,"importance_std":0.0041},{"feature":"total_qty_cal","importance_mean":0.0253,"importance_std":0.0017},{"feature":"freq_rate_per_30d","importance_mean":0.0215,"importance_std":0.0022},{"feature":"sum_daily_skus_cal","importance_mean":0.0101,"importance_std":0.0012},{"feature":"cv_gap_cal","importance_mean":0.0099,"importance_std":0.0018},{"feature":"avg_skus_per_day","importance_mean":0.0094,"importance_std":0.0004},{"feature":"max_day_val_cal","importance_mean":0.0093,"importance_std":0.0011},{"feature":"avg_gap_cal","importance_mean":0.0087,"importance_std":0.0005},{"feature":"gross_rev_cal","importance_mean":0.008,"importance_std":0.0009},{"feature":"q4_rev_share","importance_mean":0.0073,"importance_std":0.0006},{"feature":"net_rev_cal","importance_mean":0.0068,"importance_std":0.0007},{"feature":"avg_day_val_cal","importance_mean":0.0067,"importance_std":0.0005}],"roc_calib":{"best_ml_model":"Random Forest","roc":{"Logistic Regression":[{"fpr":0.0,"tpr":0.0},{"fpr":0.0048,"tpr":0.1155},{"fpr":0.0095,"tpr":0.1945},{"fpr":0.0151,"tpr":0.2326},{"fpr":0.0212,"tpr":0.2638},{"fpr":0.0264,"tpr":0.3015},{"fpr":0.032,"tpr":0.3396},{"fpr":0.0376,"tpr":0.3623},{"fpr":0.0437,"tpr":0.3858},{"fpr":0.0493,"tpr":0.4062},{"fpr":0.055,"tpr":0.4266},{"fpr":0.0623,"tpr":0.4428},{"fpr":0.0684,"tpr":0.4632},{"fpr":0.0731,"tpr":0.4763},{"fpr":0.0805,"tpr":0.4929},{"fpr":0.0874,"tpr":0.5017},{"fpr":0.0974,"tpr":0.516},{"fpr":0.103,"tpr":0.5279},{"fpr":0.1108,"tpr":0.5391},{"fpr":0.1186,"tpr":0.5564},{"fpr":0.1246,"tpr":0.5672},{"fpr":0.1328,"tpr":0.5772},{"fpr":0.1402,"tpr":0.5922},{"fpr":0.1463,"tpr":0.6015},{"fpr":0.1562,"tpr":0.613},{"fpr":0.1701,"tpr":0.6184},{"fpr":0.1761,"tpr":0.6269},{"fpr":0.1861,"tpr":0.638},{"fpr":0.1947,"tpr":0.6465},{"fpr":0.2038,"tpr":0.6581},{"fpr":0.2133,"tpr":0.665},{"fpr":0.2215,"tpr":0.6731},{"fpr":0.2319,"tpr":0.6827},{"fpr":0.2419,"tpr":0.6896},{"fpr":0.2505,"tpr":0.6966},{"fpr":0.2588,"tpr":0.7047},{"fpr":0.2696,"tpr":0.7135},{"fpr":0.2787,"tpr":0.7239},{"fpr":0.2882,"tpr":0.732},{"fpr":0.2938,"tpr":0.7409},{"fpr":0.3072,"tpr":0.7516},{"fpr":0.318,"tpr":0.7593},{"fpr":0.328,"tpr":0.7655},{"fpr":0.3358,"tpr":0.7713},{"fpr":0.3431,"tpr":0.7786},{"fpr":0.3557,"tpr":0.7859},{"fpr":0.3708,"tpr":0.7967},{"fpr":0.3812,"tpr":0.8032},{"fpr":0.3916,"tpr":0.8094},{"fpr":0.4033,"tpr":0.8159},{"fpr":0.4124,"tpr":0.8236},{"fpr":0.4262,"tpr":0.8283},{"fpr":0.4431,"tpr":0.8356},{"fpr":0.4518,"tpr":0.8441},{"fpr":0.4634,"tpr":0.8514},{"fpr":0.4743,"tpr":0.8568},{"fpr":0.4833,"tpr":0.8637},{"fpr":0.5011,"tpr":0.8706},{"fpr":0.5244,"tpr":0.8776},{"fpr":0.5387,"tpr":0.886},{"fpr":0.5586,"tpr":0.8918},{"fpr":0.5695,"tpr":0.898},{"fpr":0.592,"tpr":0.9068},{"fpr":0.6071,"tpr":0.9122},{"fpr":0.6261,"tpr":0.9195},{"fpr":0.6387,"tpr":0.9268},{"fpr":0.6538,"tpr":0.9338},{"fpr":0.6729,"tpr":0.9395},{"fpr":0.6958,"tpr":0.9449},{"fpr":0.7131,"tpr":0.9503},{"fpr":0.727,"tpr":0.9561},{"fpr":0.7438,"tpr":0.9619},{"fpr":0.7637,"tpr":0.9669},{"fpr":0.7988,"tpr":0.9715},{"fpr":0.8299,"tpr":0.9757},{"fpr":0.8546,"tpr":0.9811},{"fpr":0.8875,"tpr":0.9858},{"fpr":0.9204,"tpr":0.9904},{"fpr":0.9546,"tpr":0.9946},{"fpr":1.0,"tpr":1.0}],"Random Forest":[{"fpr":0.0,"tpr":0.0},{"fpr":0.0043,"tpr":0.1475},{"fpr":0.0095,"tpr":0.1998},{"fpr":0.0164,"tpr":0.2638},{"fpr":0.0216,"tpr":0.32},{"fpr":0.0264,"tpr":0.3431},{"fpr":0.0312,"tpr":0.3612},{"fpr":0.0368,"tpr":0.3743},{"fpr":0.0424,"tpr":0.4032},{"fpr":0.0485,"tpr":0.4232},{"fpr":0.0541,"tpr":0.4397},{"fpr":0.0619,"tpr":0.4563},{"fpr":0.0718,"tpr":0.4744},{"fpr":0.0766,"tpr":0.4863},{"fpr":0.0826,"tpr":0.5052},{"fpr":0.09,"tpr":0.516},{"fpr":0.0974,"tpr":0.5256},{"fpr":0.1043,"tpr":0.536},{"fpr":0.1095,"tpr":0.5449},{"fpr":0.1194,"tpr":0.5564},{"fpr":0.1264,"tpr":0.566},{"fpr":0.1324,"tpr":0.5784},{"fpr":0.1419,"tpr":0.593},{"fpr":0.1502,"tpr":0.6042},{"fpr":0.1597,"tpr":0.6153},{"fpr":0.1688,"tpr":0.6219},{"fpr":0.1765,"tpr":0.6396},{"fpr":0.1865,"tpr":0.6488},{"fpr":0.1977,"tpr":0.6627},{"fpr":0.2038,"tpr":0.6708},{"fpr":0.2116,"tpr":0.68},{"fpr":0.2198,"tpr":0.6873},{"fpr":0.2345,"tpr":0.6943},{"fpr":0.2453,"tpr":0.702},{"fpr":0.2575,"tpr":0.7089},{"fpr":0.2666,"tpr":0.7178},{"fpr":0.2756,"tpr":0.7239},{"fpr":0.2847,"tpr":0.7378},{"fpr":0.2934,"tpr":0.7428},{"fpr":0.3025,"tpr":0.7493},{"fpr":0.3107,"tpr":0.7616},{"fpr":0.3211,"tpr":0.7697},{"fpr":0.3289,"tpr":0.7767},{"fpr":0.3457,"tpr":0.7844},{"fpr":0.3518,"tpr":0.7925},{"fpr":0.3609,"tpr":0.8009},{"fpr":0.3769,"tpr":0.8094},{"fpr":0.3873,"tpr":0.8152},{"fpr":0.3981,"tpr":0.8217},{"fpr":0.4124,"tpr":0.8275},{"fpr":0.4327,"tpr":0.8321},{"fpr":0.4466,"tpr":0.8383},{"fpr":0.4595,"tpr":0.8444},{"fpr":0.473,"tpr":0.8514},{"fpr":0.492,"tpr":0.8568},{"fpr":0.5089,"tpr":0.8625},{"fpr":0.5223,"tpr":0.8672},{"fpr":0.5335,"tpr":0.8749},{"fpr":0.5465,"tpr":0.8806},{"fpr":0.5604,"tpr":0.8872},{"fpr":0.5712,"tpr":0.8937},{"fpr":0.5842,"tpr":0.8991},{"fpr":0.6028,"tpr":0.9041},{"fpr":0.6132,"tpr":0.9107},{"fpr":0.6257,"tpr":0.9161},{"fpr":0.6395,"tpr":0.9241},{"fpr":0.6525,"tpr":0.9307},{"fpr":0.6642,"tpr":0.9372},{"fpr":0.6772,"tpr":0.9457},{"fpr":0.7023,"tpr":0.9515},{"fpr":0.7166,"tpr":0.9561},{"fpr":0.73,"tpr":0.9611},{"fpr":0.743,"tpr":0.9653},{"fpr":0.7629,"tpr":0.9719},{"fpr":0.7919,"tpr":0.9765},{"fpr":0.8373,"tpr":0.9807},{"fpr":0.8793,"tpr":0.985},{"fpr":0.9161,"tpr":0.99},{"fpr":0.9537,"tpr":0.9946},{"fpr":1.0,"tpr":1.0}],"Gradient Boosting (HistGBM)":[{"fpr":0.0,"tpr":0.0},{"fpr":0.0043,"tpr":0.1421},{"fpr":0.0095,"tpr":0.1968},{"fpr":0.0151,"tpr":0.2353},{"fpr":0.0212,"tpr":0.2853},{"fpr":0.0264,"tpr":0.3131},{"fpr":0.032,"tpr":0.3419},{"fpr":0.0376,"tpr":0.3747},{"fpr":0.0463,"tpr":0.4089},{"fpr":0.0511,"tpr":0.4282},{"fpr":0.0576,"tpr":0.4513},{"fpr":0.0649,"tpr":0.4725},{"fpr":0.071,"tpr":0.4832},{"fpr":0.0779,"tpr":0.4944},{"fpr":0.0848,"tpr":0.5079},{"fpr":0.0935,"tpr":0.5171},{"fpr":0.103,"tpr":0.5318},{"fpr":0.1099,"tpr":0.5452},{"fpr":0.1173,"tpr":0.5556},{"fpr":0.1242,"tpr":0.5641},{"fpr":0.132,"tpr":0.5757},{"fpr":0.1389,"tpr":0.5872},{"fpr":0.1484,"tpr":0.5984},{"fpr":0.1553,"tpr":0.6099},{"fpr":0.1631,"tpr":0.6196},{"fpr":0.1714,"tpr":0.63},{"fpr":0.1839,"tpr":0.64},{"fpr":0.1908,"tpr":0.6461},{"fpr":0.199,"tpr":0.6604},{"fpr":0.2068,"tpr":0.6692},{"fpr":0.2125,"tpr":0.6754},{"fpr":0.2241,"tpr":0.6846},{"fpr":0.2315,"tpr":0.6935},{"fpr":0.2415,"tpr":0.7035},{"fpr":0.251,"tpr":0.7097},{"fpr":0.2588,"tpr":0.7185},{"fpr":0.2683,"tpr":0.7262},{"fpr":0.2791,"tpr":0.7332},{"fpr":0.2934,"tpr":0.7416},{"fpr":0.3038,"tpr":0.7501},{"fpr":0.3141,"tpr":0.757},{"fpr":0.3228,"tpr":0.7636},{"fpr":0.3323,"tpr":0.7693},{"fpr":0.3418,"tpr":0.7767},{"fpr":0.3574,"tpr":0.7828},{"fpr":0.3726,"tpr":0.789},{"fpr":0.383,"tpr":0.7971},{"fpr":0.3946,"tpr":0.804},{"fpr":0.4063,"tpr":0.8109},{"fpr":0.4145,"tpr":0.8179},{"fpr":0.4275,"tpr":0.8256},{"fpr":0.4366,"tpr":0.8325},{"fpr":0.4505,"tpr":0.8383},{"fpr":0.4673,"tpr":0.8452},{"fpr":0.4781,"tpr":0.8518},{"fpr":0.489,"tpr":0.8571},{"fpr":0.5002,"tpr":0.8652},{"fpr":0.5128,"tpr":0.8729},{"fpr":0.5244,"tpr":0.8799},{"fpr":0.5413,"tpr":0.8853},{"fpr":0.5556,"tpr":0.891},{"fpr":0.5746,"tpr":0.9003},{"fpr":0.5863,"tpr":0.908},{"fpr":0.6006,"tpr":0.9137},{"fpr":0.614,"tpr":0.9207},{"fpr":0.6274,"tpr":0.9257},{"fpr":0.64,"tpr":0.9322},{"fpr":0.6543,"tpr":0.938},{"fpr":0.669,"tpr":0.9453},{"fpr":0.6906,"tpr":0.9511},{"fpr":0.7096,"tpr":0.9565},{"fpr":0.7278,"tpr":0.9611},{"fpr":0.7534,"tpr":0.9657},{"fpr":0.7884,"tpr":0.9715},{"fpr":0.8144,"tpr":0.9769},{"fpr":0.8507,"tpr":0.9811},{"fpr":0.8767,"tpr":0.9854},{"fpr":0.9117,"tpr":0.9904},{"fpr":0.9589,"tpr":0.995},{"fpr":1.0,"tpr":1.0}],"BG/NBD (Unsupervised Baseline)":[{"fpr":0.0,"tpr":0.0},{"fpr":0.0039,"tpr":0.1363},{"fpr":0.0078,"tpr":0.1894},{"fpr":0.0125,"tpr":0.2253},{"fpr":0.0177,"tpr":0.2661},{"fpr":0.0229,"tpr":0.3015},{"fpr":0.0281,"tpr":0.3208},{"fpr":0.0333,"tpr":0.3462},{"fpr":0.0389,"tpr":0.3677},{"fpr":0.0446,"tpr":0.3847},{"fpr":0.0498,"tpr":0.4032},{"fpr":0.0558,"tpr":0.4216},{"fpr":0.0623,"tpr":0.4447},{"fpr":0.0692,"tpr":0.4598},{"fpr":0.0762,"tpr":0.4759},{"fpr":0.0835,"tpr":0.4917},{"fpr":0.09,"tpr":0.5052},{"fpr":0.0969,"tpr":0.5183},{"fpr":0.1047,"tpr":0.5318},{"fpr":0.1151,"tpr":0.5452},{"fpr":0.1225,"tpr":0.5541},{"fpr":0.1302,"tpr":0.5626},{"fpr":0.1402,"tpr":0.5787},{"fpr":0.1484,"tpr":0.5949},{"fpr":0.1562,"tpr":0.6069},{"fpr":0.1649,"tpr":0.6188},{"fpr":0.1752,"tpr":0.6284},{"fpr":0.183,"tpr":0.6377},{"fpr":0.1913,"tpr":0.6488},{"fpr":0.2012,"tpr":0.6604},{"fpr":0.2103,"tpr":0.6688},{"fpr":0.219,"tpr":0.6765},{"fpr":0.2263,"tpr":0.6839},{"fpr":0.2337,"tpr":0.6916},{"fpr":0.2436,"tpr":0.7023},{"fpr":0.2505,"tpr":0.7143},{"fpr":0.2596,"tpr":0.7231},{"fpr":0.2696,"tpr":0.7305},{"fpr":0.2856,"tpr":0.7385},{"fpr":0.296,"tpr":0.7459},{"fpr":0.3059,"tpr":0.7536},{"fpr":0.3163,"tpr":0.7616},{"fpr":0.3237,"tpr":0.7693},{"fpr":0.3349,"tpr":0.779},{"fpr":0.3431,"tpr":0.7832},{"fpr":0.3522,"tpr":0.7917},{"fpr":0.36,"tpr":0.7998},{"fpr":0.3734,"tpr":0.8052},{"fpr":0.3808,"tpr":0.8132},{"fpr":0.3907,"tpr":0.8194},{"fpr":0.4029,"tpr":0.826},{"fpr":0.415,"tpr":0.8302},{"fpr":0.4267,"tpr":0.8383},{"fpr":0.4396,"tpr":0.8437},{"fpr":0.45,"tpr":0.8471},{"fpr":0.4634,"tpr":0.8529},{"fpr":0.4794,"tpr":0.8583},{"fpr":0.4894,"tpr":0.8637},{"fpr":0.5045,"tpr":0.8687},{"fpr":0.5132,"tpr":0.876},{"fpr":0.5318,"tpr":0.8829},{"fpr":0.5595,"tpr":0.8899},{"fpr":0.5785,"tpr":0.9007},{"fpr":0.6028,"tpr":0.9091},{"fpr":0.6227,"tpr":0.9184},{"fpr":0.646,"tpr":0.928},{"fpr":0.6703,"tpr":0.938},{"fpr":0.6945,"tpr":0.9472},{"fpr":0.717,"tpr":0.9561},{"fpr":0.7373,"tpr":0.9592},{"fpr":0.7572,"tpr":0.9626},{"fpr":0.778,"tpr":0.9665},{"fpr":0.7992,"tpr":0.9704},{"fpr":0.8243,"tpr":0.975},{"fpr":0.8529,"tpr":0.9811},{"fpr":0.8793,"tpr":0.9854},{"fpr":0.9061,"tpr":0.9873},{"fpr":0.9299,"tpr":0.9919},{"fpr":0.9541,"tpr":0.995},{"fpr":1.0,"tpr":1.0}]},"calibration":{"Logistic Regression":[{"mean_pred":0.1016,"actual_rate":0.1385,"n":491},{"mean_pred":0.2028,"actual_rate":0.222,"n":491},{"mean_pred":0.3074,"actual_rate":0.3157,"n":491},{"mean_pred":0.3925,"actual_rate":0.3816,"n":490},{"mean_pred":0.4834,"actual_rate":0.4807,"n":491},{"mean_pred":0.5772,"actual_rate":0.5031,"n":491},{"mean_pred":0.6717,"actual_rate":0.6367,"n":490},{"mean_pred":0.762,"actual_rate":0.78,"n":491},{"mean_pred":0.8515,"actual_rate":0.8758,"n":491},{"mean_pred":0.9427,"actual_rate":0.9572,"n":491}],"Random Forest":[{"mean_pred":0.1167,"actual_rate":0.1181,"n":491},{"mean_pred":0.2291,"actual_rate":0.2485,"n":491},{"mean_pred":0.3201,"actual_rate":0.3523,"n":491},{"mean_pred":0.385,"actual_rate":0.3061,"n":490},{"mean_pred":0.4668,"actual_rate":0.499,"n":491},{"mean_pred":0.5476,"actual_rate":0.5173,"n":491},{"mean_pred":0.6384,"actual_rate":0.6224,"n":490},{"mean_pred":0.754,"actual_rate":0.7637,"n":491},{"mean_pred":0.8748,"actual_rate":0.8982,"n":491},{"mean_pred":0.9568,"actual_rate":0.9654,"n":491}],"Gradient Boosting (HistGBM)":[{"mean_pred":0.1067,"actual_rate":0.1242,"n":491},{"mean_pred":0.2028,"actual_rate":0.2159,"n":491},{"mean_pred":0.292,"actual_rate":0.3422,"n":491},{"mean_pred":0.3709,"actual_rate":0.4061,"n":490},{"mean_pred":0.452,"actual_rate":0.4134,"n":491},{"mean_pred":0.5477,"actual_rate":0.5418,"n":491},{"mean_pred":0.659,"actual_rate":0.6163,"n":490},{"mean_pred":0.7907,"actual_rate":0.7862,"n":491},{"mean_pred":0.9041,"actual_rate":0.8819,"n":491},{"mean_pred":0.9744,"actual_rate":0.9633,"n":491}]}},"pools":[{"strategy":"Narrow At-Risk (0.30 <= P(alive) <= 0.75, repeat)","pool_n":408,"n_per_arm":204,"baseline_pct":38.2,"mde_pp":13.48,"avg_rev_gbp":703.0},{"strategy":"Lapsed Repeat (90+ days inactive, repeat)","pool_n":1636,"n_per_arm":818,"baseline_pct":48.8,"mde_pp":6.92,"avg_rev_gbp":697.0},{"strategy":"Blanket All Calibration Customers","pool_n":4908,"n_per_arm":2454,"baseline_pct":52.9,"mde_pp":3.99,"avg_rev_gbp":1127.0}],"elast":[{"model":"1. Pooled OLS (All lines, weighted avg price)","n_obs":48673,"n_skus":2475,"n_months":24,"elasticity":-0.738,"se_clustered":0.0259,"ci95_low":-0.7888,"ci95_high":-0.6872,"t_stat":-28.48,"p_value":0.0,"r2_within":0.1473},{"model":"2. SKU FE only (All lines, weighted avg price)","n_obs":48673,"n_skus":2475,"n_months":24,"elasticity":-2.0797,"se_clustered":0.0338,"ci95_low":-2.146,"ci95_high":-2.0134,"t_stat":-61.5,"p_value":0.0,"r2_within":0.2977},{"model":"3. Two-Way FE: SKU + Month (All lines, wavg price)","n_obs":48673,"n_skus":2475,"n_months":24,"elasticity":-2.1698,"se_clustered":0.0326,"ci95_low":-2.2336,"ci95_high":-2.1059,"t_stat":-66.62,"p_value":0.0,"r2_within":0.3311},{"model":"4. Two-Way FE (All lines, modal unit price)","n_obs":26654,"n_skus":1345,"n_months":24,"elasticity":-1.4825,"se_clustered":0.0297,"ci95_low":-1.5406,"ci95_high":-1.4244,"t_stat":-49.99,"p_value":0.0,"r2_within":0.2266},{"model":"5. Two-Way FE (Retail lines qty<=24, modal price)","n_obs":25303,"n_skus":1276,"n_months":24,"elasticity":-1.2545,"se_clustered":0.0311,"ci95_low":-1.3154,"ci95_high":-1.1936,"t_stat":-40.36,"p_value":0.0,"r2_within":0.1979},{"model":"6. Two-Way FE (Outcome: order count, modal price)","n_obs":26654,"n_skus":1345,"n_months":24,"elasticity":-0.4707,"se_clustered":0.0204,"ci95_low":-0.5107,"ci95_high":-0.4308,"t_stat":-23.11,"p_value":0.0,"r2_within":0.0637}],"b_sum":{"n_total_invoices":39516,"n_multi_item_invoices":36308,"n_kept_baskets_2_to_100":35134,"n_freq_skus_100plus":1795,"n_qualifying_rules":1582,"median_basket_skus":15.0,"p90_basket_skus":51.0,"top_rule_desc":"DOLLY GIRL CHILDRENS BOWL + DOLLY GIRL CHILDRENS CUP","top_rule_lift":221.1,"top_count_pair":"JUMBO BAG PINK POLKADOT + JUMBO BAG RED RETROSPOT","top_count_baskets":1190},"b_count":[{"sku_a":"22386","desc_a":"JUMBO BAG PINK POLKADOT","sku_b":"85099B","desc_b":"JUMBO BAG RED RETROSPOT","co_baskets":1190,"count_a":1928,"count_b":3358,"support_pct":3.39,"conf_a_to_b_pct":61.7,"conf_b_to_a_pct":35.4,"lift":6.46,"avg_basket_val_gbp":749.0},{"sku_a":"21733","desc_a":"RED HANGING HEART T-LIGHT HOLDER","sku_b":"85123A","desc_b":"WHITE HANGING HEART T-LIGHT HOLDER","co_baskets":1081,"count_a":1557,"count_b":4716,"support_pct":3.08,"conf_a_to_b_pct":69.4,"conf_b_to_a_pct":22.9,"lift":5.17,"avg_basket_val_gbp":528.0},{"sku_a":"21931","desc_a":"JUMBO STORAGE BAG SUKI","sku_b":"85099B","desc_b":"JUMBO BAG RED RETROSPOT","co_baskets":1019,"count_a":1872,"count_b":3358,"support_pct":2.9,"conf_a_to_b_pct":54.4,"conf_b_to_a_pct":30.3,"lift":5.7,"avg_basket_val_gbp":642.0},{"sku_a":"20725","desc_a":"LUNCH BAG RED RETROSPOT","sku_b":"20727","desc_b":"LUNCH BAG  BLACK SKULL.","co_baskets":994,"count_a":2591,"count_b":1982,"support_pct":2.83,"conf_a_to_b_pct":38.4,"conf_b_to_a_pct":50.2,"lift":6.8,"avg_basket_val_gbp":709.0},{"sku_a":"20725","desc_a":"LUNCH BAG RED RETROSPOT","sku_b":"22384","desc_b":"LUNCH BAG PINK POLKADOT","co_baskets":994,"count_a":2591,"count_b":1806,"support_pct":2.83,"conf_a_to_b_pct":38.4,"conf_b_to_a_pct":55.0,"lift":7.46,"avg_basket_val_gbp":716.0},{"sku_a":"20725","desc_a":"LUNCH BAG RED RETROSPOT","sku_b":"22383","desc_b":"LUNCH BAG SUKI  DESIGN","co_baskets":984,"count_a":2591,"count_b":2040,"support_pct":2.8,"conf_a_to_b_pct":38.0,"conf_b_to_a_pct":48.2,"lift":6.54,"avg_basket_val_gbp":740.0},{"sku_a":"82482","desc_a":"WOODEN PICTURE FRAME WHITE FINISH","sku_b":"82494L","desc_b":"WOODEN FRAME ANTIQUE WHITE","co_baskets":946,"count_a":1693,"count_b":1713,"support_pct":2.69,"conf_a_to_b_pct":55.9,"conf_b_to_a_pct":55.2,"lift":11.46,"avg_basket_val_gbp":538.0},{"sku_a":"85099B","desc_a":"JUMBO BAG RED RETROSPOT","sku_b":"85099F","desc_b":"JUMBO BAG STRAWBERRY","co_baskets":920,"count_a":3358,"count_b":1473,"support_pct":2.62,"conf_a_to_b_pct":27.4,"conf_b_to_a_pct":62.5,"lift":6.53,"avg_basket_val_gbp":811.0},{"sku_a":"22411","desc_a":"JUMBO SHOPPER VINTAGE RED PAISLEY","sku_b":"85099B","desc_b":"JUMBO BAG RED RETROSPOT","co_baskets":916,"count_a":1835,"count_b":3358,"support_pct":2.61,"conf_a_to_b_pct":49.9,"conf_b_to_a_pct":27.3,"lift":5.22,"avg_basket_val_gbp":648.0},{"sku_a":"20725","desc_a":"LUNCH BAG RED RETROSPOT","sku_b":"20728","desc_b":"LUNCH BAG CARS BLUE","co_baskets":900,"count_a":2591,"count_b":1782,"support_pct":2.56,"conf_a_to_b_pct":34.7,"conf_b_to_a_pct":50.5,"lift":6.85,"avg_basket_val_gbp":823.0},{"sku_a":"22382","desc_a":"LUNCH BAG SPACEBOY DESIGN","sku_b":"22383","desc_b":"LUNCH BAG SUKI  DESIGN","co_baskets":893,"count_a":1898,"count_b":2040,"support_pct":2.54,"conf_a_to_b_pct":47.0,"conf_b_to_a_pct":43.8,"lift":8.1,"avg_basket_val_gbp":692.0},{"sku_a":"85099B","desc_a":"JUMBO BAG RED RETROSPOT","sku_b":"85099C","desc_b":"JUMBO  BAG BAROQUE BLACK WHITE","co_baskets":878,"count_a":3358,"count_b":1535,"support_pct":2.5,"conf_a_to_b_pct":26.1,"conf_b_to_a_pct":57.2,"lift":5.98,"avg_basket_val_gbp":645.0},{"sku_a":"20725","desc_a":"LUNCH BAG RED RETROSPOT","sku_b":"22382","desc_b":"LUNCH BAG SPACEBOY DESIGN","co_baskets":874,"count_a":2591,"count_b":1898,"support_pct":2.49,"conf_a_to_b_pct":33.7,"conf_b_to_a_pct":46.0,"lift":6.24,"avg_basket_val_gbp":748.0},{"sku_a":"21212","desc_a":"PACK OF 72 RETROSPOT CAKE CASES","sku_b":"84991","desc_b":"60 TEATIME FAIRY CAKE CASES","co_baskets":863,"count_a":2488,"count_b":1688,"support_pct":2.46,"conf_a_to_b_pct":34.7,"conf_b_to_a_pct":51.1,"lift":7.22,"avg_basket_val_gbp":874.0},{"sku_a":"20727","desc_a":"LUNCH BAG  BLACK SKULL.","sku_b":"22383","desc_b":"LUNCH BAG SUKI  DESIGN","co_baskets":844,"count_a":1982,"count_b":2040,"support_pct":2.4,"conf_a_to_b_pct":42.6,"conf_b_to_a_pct":41.4,"lift":7.33,"avg_basket_val_gbp":659.0},{"sku_a":"22469","desc_a":"HEART OF WICKER SMALL","sku_b":"22470","desc_b":"HEART OF WICKER LARGE","co_baskets":843,"count_a":1760,"count_b":1700,"support_pct":2.4,"conf_a_to_b_pct":47.9,"conf_b_to_a_pct":49.6,"lift":9.9,"avg_basket_val_gbp":491.0},{"sku_a":"20725","desc_a":"LUNCH BAG RED RETROSPOT","sku_b":"20726","desc_b":"LUNCH BAG WOODLAND","co_baskets":830,"count_a":2591,"count_b":1568,"support_pct":2.36,"conf_a_to_b_pct":32.0,"conf_b_to_a_pct":52.9,"lift":7.18,"avg_basket_val_gbp":847.0},{"sku_a":"20725","desc_a":"LUNCH BAG RED RETROSPOT","sku_b":"85099B","desc_b":"JUMBO BAG RED RETROSPOT","co_baskets":830,"count_a":2591,"count_b":3358,"support_pct":2.36,"conf_a_to_b_pct":32.0,"conf_b_to_a_pct":24.7,"lift":3.35,"avg_basket_val_gbp":839.0},{"sku_a":"20728","desc_a":"LUNCH BAG CARS BLUE","sku_b":"22383","desc_b":"LUNCH BAG SUKI  DESIGN","co_baskets":813,"count_a":1782,"count_b":2040,"support_pct":2.31,"conf_a_to_b_pct":45.6,"conf_b_to_a_pct":39.9,"lift":7.86,"avg_basket_val_gbp":718.0},{"sku_a":"20727","desc_a":"LUNCH BAG  BLACK SKULL.","sku_b":"22384","desc_b":"LUNCH BAG PINK POLKADOT","co_baskets":811,"count_a":1982,"count_b":1806,"support_pct":2.31,"conf_a_to_b_pct":40.9,"conf_b_to_a_pct":44.9,"lift":7.96,"avg_basket_val_gbp":624.0},{"sku_a":"21231","desc_a":"SWEETHEART CERAMIC TRINKET BOX","sku_b":"21232","desc_b":"STRAWBERRY CERAMIC TRINKET BOX","co_baskets":808,"count_a":1112,"count_b":1882,"support_pct":2.3,"conf_a_to_b_pct":72.7,"conf_b_to_a_pct":42.9,"lift":13.56,"avg_basket_val_gbp":514.0},{"sku_a":"21212","desc_a":"PACK OF 72 RETROSPOT CAKE CASES","sku_b":"21977","desc_b":"PACK OF 60 PINK PAISLEY CAKE CASES","co_baskets":797,"count_a":2488,"count_b":1548,"support_pct":2.27,"conf_a_to_b_pct":32.0,"conf_b_to_a_pct":51.5,"lift":7.27,"avg_basket_val_gbp":912.0},{"sku_a":"20728","desc_a":"LUNCH BAG CARS BLUE","sku_b":"22384","desc_b":"LUNCH BAG PINK POLKADOT","co_baskets":786,"count_a":1782,"count_b":1806,"support_pct":2.24,"conf_a_to_b_pct":44.1,"conf_b_to_a_pct":43.5,"lift":8.58,"avg_basket_val_gbp":662.0},{"sku_a":"22383","desc_a":"LUNCH BAG SUKI  DESIGN","sku_b":"22384","desc_b":"LUNCH BAG PINK POLKADOT","co_baskets":779,"count_a":2040,"count_b":1806,"support_pct":2.22,"conf_a_to_b_pct":38.2,"conf_b_to_a_pct":43.1,"lift":7.43,"avg_basket_val_gbp":634.0},{"sku_a":"20727","desc_a":"LUNCH BAG  BLACK SKULL.","sku_b":"22382","desc_b":"LUNCH BAG SPACEBOY DESIGN","co_baskets":777,"count_a":1982,"count_b":1898,"support_pct":2.21,"conf_a_to_b_pct":39.2,"conf_b_to_a_pct":40.9,"lift":7.26,"avg_basket_val_gbp":725.0}],"b_lift":[{"sku_a":23289,"desc_a":"DOLLY GIRL CHILDRENS BOWL","sku_b":23291,"desc_b":"DOLLY GIRL CHILDRENS CUP","co_baskets":113,"count_a":134,"count_b":134,"support_pct":0.32,"conf_a_to_b_pct":84.3,"conf_b_to_a_pct":84.3,"lift":221.1,"avg_basket_val_gbp":816.0},{"sku_a":22458,"desc_a":"CAST IRON HOOK GARDEN FORK","sku_b":22459,"desc_b":"CAST IRON HOOK GARDEN TROWEL","co_baskets":124,"count_a":140,"count_b":141,"support_pct":0.35,"conf_a_to_b_pct":88.6,"conf_b_to_a_pct":87.9,"lift":220.7,"avg_basket_val_gbp":571.0},{"sku_a":21084,"desc_a":"SET/6 COLLAGE PAPER CUPS","sku_b":21090,"desc_b":"SET/6 COLLAGE PAPER PLATES","co_baskets":107,"count_a":129,"count_b":145,"support_pct":0.3,"conf_a_to_b_pct":82.9,"conf_b_to_a_pct":73.8,"lift":200.98,"avg_basket_val_gbp":553.0},{"sku_a":23285,"desc_a":"PINK VINTAGE SPOT BEAKER","sku_b":23286,"desc_b":"BLUE VINTAGE SPOT BEAKER","co_baskets":106,"count_a":126,"count_b":158,"support_pct":0.3,"conf_a_to_b_pct":84.1,"conf_b_to_a_pct":67.1,"lift":187.07,"avg_basket_val_gbp":1513.0},{"sku_a":22916,"desc_a":"HERB MARKER THYME","sku_b":22917,"desc_b":"HERB MARKER ROSEMARY","co_baskets":164,"count_a":174,"count_b":179,"support_pct":0.47,"conf_a_to_b_pct":94.3,"conf_b_to_a_pct":91.6,"lift":185.0,"avg_basket_val_gbp":522.0},{"sku_a":22918,"desc_a":"HERB MARKER PARSLEY","sku_b":22921,"desc_b":"HERB MARKER CHIVES","co_baskets":145,"count_a":176,"count_b":157,"support_pct":0.41,"conf_a_to_b_pct":82.4,"conf_b_to_a_pct":92.4,"lift":184.37,"avg_basket_val_gbp":521.0},{"sku_a":22916,"desc_a":"HERB MARKER THYME","sku_b":22921,"desc_b":"HERB MARKER CHIVES","co_baskets":143,"count_a":174,"count_b":157,"support_pct":0.41,"conf_a_to_b_pct":82.2,"conf_b_to_a_pct":91.1,"lift":183.91,"avg_basket_val_gbp":523.0},{"sku_a":22916,"desc_a":"HERB MARKER THYME","sku_b":22918,"desc_b":"HERB MARKER PARSLEY","co_baskets":159,"count_a":174,"count_b":176,"support_pct":0.45,"conf_a_to_b_pct":91.4,"conf_b_to_a_pct":90.3,"lift":182.42,"avg_basket_val_gbp":526.0},{"sku_a":22918,"desc_a":"HERB MARKER PARSLEY","sku_b":22920,"desc_b":"HERB MARKER BASIL","co_baskets":158,"count_a":176,"count_b":174,"support_pct":0.45,"conf_a_to_b_pct":89.8,"conf_b_to_a_pct":90.8,"lift":181.27,"avg_basket_val_gbp":520.0},{"sku_a":22917,"desc_a":"HERB MARKER ROSEMARY","sku_b":22918,"desc_b":"HERB MARKER PARSLEY","co_baskets":162,"count_a":179,"count_b":176,"support_pct":0.46,"conf_a_to_b_pct":90.5,"conf_b_to_a_pct":92.0,"lift":180.67,"avg_basket_val_gbp":530.0},{"sku_a":22919,"desc_a":"HERB MARKER MINT","sku_b":22921,"desc_b":"HERB MARKER CHIVES","co_baskets":146,"count_a":181,"count_b":157,"support_pct":0.42,"conf_a_to_b_pct":80.7,"conf_b_to_a_pct":93.0,"lift":180.51,"avg_basket_val_gbp":520.0},{"sku_a":22916,"desc_a":"HERB MARKER THYME","sku_b":22920,"desc_b":"HERB MARKER BASIL","co_baskets":155,"count_a":174,"count_b":174,"support_pct":0.44,"conf_a_to_b_pct":89.1,"conf_b_to_a_pct":89.1,"lift":179.87,"avg_basket_val_gbp":523.0},{"sku_a":22917,"desc_a":"HERB MARKER ROSEMARY","sku_b":22921,"desc_b":"HERB MARKER CHIVES","co_baskets":143,"count_a":179,"count_b":157,"support_pct":0.41,"conf_a_to_b_pct":79.9,"conf_b_to_a_pct":91.1,"lift":178.78,"avg_basket_val_gbp":531.0},{"sku_a":22917,"desc_a":"HERB MARKER ROSEMARY","sku_b":22920,"desc_b":"HERB MARKER BASIL","co_baskets":158,"count_a":179,"count_b":174,"support_pct":0.45,"conf_a_to_b_pct":88.3,"conf_b_to_a_pct":90.8,"lift":178.23,"avg_basket_val_gbp":524.0},{"sku_a":22918,"desc_a":"HERB MARKER PARSLEY","sku_b":22919,"desc_b":"HERB MARKER MINT","co_baskets":160,"count_a":176,"count_b":181,"support_pct":0.46,"conf_a_to_b_pct":90.9,"conf_b_to_a_pct":88.4,"lift":176.46,"avg_basket_val_gbp":514.0},{"sku_a":22920,"desc_a":"HERB MARKER BASIL","sku_b":22921,"desc_b":"HERB MARKER CHIVES","co_baskets":137,"count_a":174,"count_b":157,"support_pct":0.39,"conf_a_to_b_pct":78.7,"conf_b_to_a_pct":87.3,"lift":176.2,"avg_basket_val_gbp":516.0},{"sku_a":22917,"desc_a":"HERB MARKER ROSEMARY","sku_b":22919,"desc_b":"HERB MARKER MINT","co_baskets":162,"count_a":179,"count_b":181,"support_pct":0.46,"conf_a_to_b_pct":90.5,"conf_b_to_a_pct":89.5,"lift":175.68,"avg_basket_val_gbp":515.0},{"sku_a":22916,"desc_a":"HERB MARKER THYME","sku_b":22919,"desc_b":"HERB MARKER MINT","co_baskets":157,"count_a":174,"count_b":181,"support_pct":0.45,"conf_a_to_b_pct":90.2,"conf_b_to_a_pct":86.7,"lift":175.15,"avg_basket_val_gbp":516.0},{"sku_a":22919,"desc_a":"HERB MARKER MINT","sku_b":22920,"desc_b":"HERB MARKER BASIL","co_baskets":157,"count_a":181,"count_b":174,"support_pct":0.45,"conf_a_to_b_pct":86.7,"conf_b_to_a_pct":90.2,"lift":175.15,"avg_basket_val_gbp":503.0},{"sku_a":21788,"desc_a":"KIDS RAIN MAC BLUE","sku_b":21789,"desc_b":"KIDS RAIN MAC PINK","co_baskets":140,"count_a":166,"count_b":171,"support_pct":0.4,"conf_a_to_b_pct":84.3,"conf_b_to_a_pct":81.9,"lift":173.28,"avg_basket_val_gbp":705.0},{"sku_a":23289,"desc_a":"DOLLY GIRL CHILDRENS BOWL","sku_b":23290,"desc_b":"SPACEBOY CHILDRENS BOWL","co_baskets":109,"count_a":134,"count_b":166,"support_pct":0.31,"conf_a_to_b_pct":81.3,"conf_b_to_a_pct":65.7,"lift":172.16,"avg_basket_val_gbp":955.0},{"sku_a":23290,"desc_a":"SPACEBOY CHILDRENS BOWL","sku_b":23292,"desc_b":"SPACEBOY CHILDRENS CUP","co_baskets":123,"count_a":166,"count_b":154,"support_pct":0.35,"conf_a_to_b_pct":74.1,"conf_b_to_a_pct":79.9,"lift":169.05,"avg_basket_val_gbp":869.0},{"sku_a":22679,"desc_a":"FRENCH BLUE METAL DOOR SIGN 4","sku_b":22685,"desc_b":"FRENCH BLUE METAL DOOR SIGN 0","co_baskets":101,"count_a":165,"count_b":130,"support_pct":0.29,"conf_a_to_b_pct":61.2,"conf_b_to_a_pct":77.7,"lift":165.43,"avg_basket_val_gbp":683.0},{"sku_a":23286,"desc_a":"BLUE VINTAGE SPOT BEAKER","sku_b":23287,"desc_b":"RED VINTAGE SPOT BEAKER","co_baskets":104,"count_a":158,"count_b":140,"support_pct":0.3,"conf_a_to_b_pct":65.8,"conf_b_to_a_pct":74.3,"lift":165.19,"avg_basket_val_gbp":997.0},{"sku_a":22679,"desc_a":"FRENCH BLUE METAL DOOR SIGN 4","sku_b":22683,"desc_b":"FRENCH BLUE METAL DOOR SIGN 8","co_baskets":100,"count_a":165,"count_b":138,"support_pct":0.28,"conf_a_to_b_pct":60.6,"conf_b_to_a_pct":72.5,"lift":154.3,"avg_basket_val_gbp":709.0}]};
+const fmtGBP = (n, d=0) => "£" + Number(n).toLocaleString("en-GB", {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtNum = (n) => Number(n).toLocaleString("en-GB");
+const tt = document.getElementById("tooltip");
+function showTip(evt, html) {
+  tt.innerHTML = html;
+  tt.style.display = "block";
+  const x = Math.min(window.innerWidth - 275, evt.clientX + 12);
+  const y = Math.max(10, evt.clientY - 12);
+  tt.style.left = x + "px";
+  tt.style.top = y + "px";
+}
+function hideTip() { tt.style.display = "none"; }
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+
+// ================= TAB 1 =================
+let moView = "all";
+function renderTab1() {
+  document.querySelectorAll("[data-moview]").forEach(b => b.classList.toggle("active", b.dataset.moview === moView));
+  const reset = document.getElementById("mvReset");
+  reset.classList.toggle("enabled", moView !== "all");
+  const labels = {
+    all: "All product sales (identified net + guest checkouts)",
+    known: "Identified customers split (UK vs Export)",
+    returns: "Monthly return rate (% of gross product sales)"
+  };
+  document.getElementById("t1Summary").innerHTML = "Viewing: <strong>" + labels[moView] + "</strong>" + (moView !== "all" ? ' <span class="summary-tag">' + moView + ' <button onclick="setMoView(\'all\')">&times;</button></span>' : " · No filter applied");
+
+  const W = 720, H = 280, m = {t:20, r:16, b:46, l:50};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const rows = DATA.mo;
+  const bw = iw / rows.length * 0.72;
+  const step = iw / rows.length;
+  let maxY = 1.65;
+  if (moView === "known") maxY = 1.40;
+  if (moView === "returns") maxY = Math.max(10, ...rows.map(r => r.return_rate_pct)) * 1.15;
+
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const val = maxY * i / 4;
+    const y = m.t + ih - (val / maxY) * ih;
+    s += `<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+    const lbl = moView === "returns" ? val.toFixed(0) + "%" : "£" + val.toFixed(1) + "M";
+    s += `<text x="${m.l-7}" y="${y+3}" text-anchor="end" font-size="10" fill="#64748b">${lbl}</text>`;
+  }
+  rows.forEach((r, idx) => {
+    const x = m.l + idx * step + (step - bw) / 2;
+    const partial = idx === rows.length - 1;
+    const op = partial ? 0.45 : 0.92;
+    if (moView === "all") {
+      const k = r.net_known_gbp / 1e6, g = r.guest_gbp / 1e6;
+      const kh = (k / maxY) * ih, gh = (g / maxY) * ih;
+      s += `<rect x="${x}" y="${m.t+ih-kh}" width="${bw}" height="${Math.max(0,kh)}" fill="#1b365d" opacity="${op}" rx="1.5" onmousemove="showTip(evt,'<b>${r.year_month}${partial?' (partial)':''}</b><br>Known net: ${fmtGBP(r.net_known_gbp)}<br>Guest sales: ${fmtGBP(r.guest_gbp)}')" onmouseleave="hideTip()"/>`;
+      s += `<rect x="${x}" y="${m.t+ih-kh-gh}" width="${bw}" height="${Math.max(0,gh)}" fill="#d97706" opacity="${op}" rx="1.5" onmousemove="showTip(evt,'<b>${r.year_month}${partial?' (partial)':''}</b><br>Known net: ${fmtGBP(r.net_known_gbp)}<br>Guest sales: ${fmtGBP(r.guest_gbp)}')" onmouseleave="hideTip()"/>`;
+    } else if (moView === "known") {
+      const uk = r.uk_known_gbp / 1e6, ex = r.export_known_gbp / 1e6;
+      const uh = (uk / maxY) * ih, eh = (ex / maxY) * ih;
+      s += `<rect x="${x}" y="${m.t+ih-uh}" width="${bw}" height="${Math.max(0,uh)}" fill="#1b365d" opacity="${op}" rx="1.5" onmousemove="showTip(evt,'<b>${r.year_month}</b><br>UK gross: ${fmtGBP(r.uk_known_gbp)}<br>Export gross: ${fmtGBP(r.export_known_gbp)}')" onmouseleave="hideTip()"/>`;
+      s += `<rect x="${x}" y="${m.t+ih-uh-eh}" width="${bw}" height="${Math.max(0,eh)}" fill="#0f766e" opacity="${op}" rx="1.5" onmousemove="showTip(evt,'<b>${r.year_month}</b><br>UK gross: ${fmtGBP(r.uk_known_gbp)}<br>Export gross: ${fmtGBP(r.export_known_gbp)}')" onmouseleave="hideTip()"/>`;
+    } else {
+      const v = r.return_rate_pct;
+      const vh = (v / maxY) * ih;
+      const col = v > 5 ? "#c2410c" : "#0f766e";
+      s += `<rect x="${x}" y="${m.t+ih-vh}" width="${bw}" height="${Math.max(0,vh)}" fill="${col}" opacity="${op}" rx="1.5" onmousemove="showTip(evt,'<b>${r.year_month}</b><br>Return rate: ${v.toFixed(2)}%<br>Returns: ${fmtGBP(r.returns_all_gbp)}')" onmouseleave="hideTip()"/>`;
+    }
+    if (idx % 3 === 0 || idx === rows.length - 1) {
+      s += `<text x="${x+bw/2}" y="${H-m.b+14}" text-anchor="end" transform="rotate(-28 ${x+bw/2} ${H-m.b+14})" font-size="9" fill="#475569">${r.year_month}</text>`;
+    }
+  });
+  // Holdout line after 2011-05 (idx 17)
+  const hx = m.l + 18 * step;
+  s += `<line x1="${hx}" y1="${m.t}" x2="${hx}" y2="${m.t+ih}" stroke="#c2410c" stroke-dasharray="4,3" stroke-width="1.3"/>`;
+  s += `<text x="${hx-4}" y="${m.t+10}" text-anchor="end" font-size="9" font-weight="700" fill="#c2410c">Holdout split (Jun 2011)</text>`;
+  s += `</svg>`;
+  document.getElementById("svgMonthly").innerHTML = s;
+  document.getElementById("moLegend").innerHTML = moView === "all"
+    ? '<span><span class="ldot" style="background:#1b365d"></span>Identified Customers (Net GBP)</span><span><span class="ldot" style="background:#d97706"></span>Anonymous Guest Sales</span><span>Faded bar = Dec 1 to 9, 2011</span>'
+    : moView === "known"
+      ? '<span><span class="ldot" style="background:#1b365d"></span>United Kingdom</span><span><span class="ldot" style="background:#0f766e"></span>Export (Non-UK)</span>'
+      : '<span><span class="ldot" style="background:#0f766e"></span>Under 5%</span><span><span class="ldot" style="background:#c2410c"></span>Spike (&gt;5%, driven by mega-reversals)</span>';
+
+  // Top 10 countries SVG
+  const ctop = DATA.countries.slice(0, 10);
+  const cW = 470, cH = 280, cm = {t:10, r:64, b:20, l:105};
+  const ciw = cW - cm.l - cm.r, cih = cH - cm.t - cm.b;
+  const maxC = ctop[0].net_rev_gbp;
+  let cs = `<svg viewBox="0 0 ${cW} ${cH}">`;
+  const ch = cih / ctop.length;
+  ctop.forEach((c, i) => {
+    const y = cm.t + i * ch + 4;
+    const bh = ch - 8;
+    const w = Math.max(3, (c.net_rev_gbp / maxC) * ciw);
+    const col = c.country === "United Kingdom" ? "#1b365d" : "#0f766e";
+    cs += `<text x="${cm.l-7}" y="${y+bh/2+3}" text-anchor="end" font-size="10" fill="#334155">${c.country}</text>`;
+    cs += `<rect x="${cm.l}" y="${y}" width="${w}" height="${bh}" fill="${col}" rx="3" onmousemove="showTip(evt,'<b>${c.country}</b><br>Net rev: ${fmtGBP(c.net_rev_gbp)} (${c.rev_share_pct}%)<br>Customers: ${fmtNum(c.n_customers)}<br>Return rate: ${c.return_rate_pct}%')" onmouseleave="hideTip()"/>`;
+    cs += `<text x="${cm.l+w+5}" y="${y+bh/2+3}" font-size="9.5" font-weight="700" fill="#1e293b">£${(c.net_rev_gbp/1e6).toFixed(2)}M</text>`;
+  });
+  cs += `</svg>`;
+  document.getElementById("svgCountries").innerHTML = cs;
+
+  // Waterfall table
+  let wt = `<thead><tr><th>Cleaning step</th><th class="num">Rows</th><th class="num">Gross Value (GBP)</th><th>Audit note</th></tr></thead><tbody>`;
+  DATA.wf.forEach(r => {
+    wt += `<tr><td><strong>${r.step}</strong></td><td class="num">${fmtNum(r.rows)}</td><td class="num">${fmtGBP(r.gross_value_gbp, 2)}</td><td>${r.note}</td></tr>`;
+  });
+  wt += `</tbody>`;
+  document.getElementById("tblWaterfall").innerHTML = wt;
+}
+function setMoView(v) { moView = v; renderTab1(); }
+document.querySelectorAll("[data-moview]").forEach(b => b.addEventListener("click", () => setMoView(b.dataset.moview)));
+document.getElementById("mvReset").addEventListener("click", () => setMoView("all"));
+
+// ================= TAB 2 =================
+let edim = "All", cmet = "active";
+function renderTab2() {
+  document.querySelectorAll("[data-edim]").forEach(b => b.classList.toggle("active", b.dataset.edim === edim));
+  document.querySelectorAll("[data-cmet]").forEach(b => b.classList.toggle("active", b.dataset.cmet === cmet));
+  const changed = edim !== "All" || cmet !== "active";
+  document.getElementById("t2Reset").classList.toggle("enabled", changed);
+  let tags = "";
+  if (edim !== "All") tags += ` <span class="summary-tag">${edim} <button onclick="edim='All';renderTab2()">&times;</button></span>`;
+  if (cmet !== "active") tags += ` <span class="summary-tag">Cohort: Revenue % <button onclick="cmet='active';renderTab2()">&times;</button></span>`;
+  document.getElementById("t2Summary").innerHTML = `Viewing: <strong>${edim === "All" ? "All buyer dimensions" : edim}</strong> · Cohort metric: <strong>${cmet === "active" ? "Active buyer %" : "Revenue % of Month 0"}</strong>` + (tags || " · No filters applied");
+
+  // Lorenz SVG
+  const W = 560, H = 270, m = {t:16, r:20, b:40, l:48};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const px = p => m.l + (p/100)*iw, py = p => m.t + ih - (p/100)*ih;
+  const pts = DATA.lorenz.map(d => `${px(d.cum_cust_pct)},${py(d.cum_rev_pct)}`).join(" ");
+  let ls = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = i*25;
+    ls += `<line x1="${m.l}" y1="${py(v)}" x2="${W-m.r}" y2="${py(v)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+    ls += `<text x="${m.l-6}" y="${py(v)+3}" text-anchor="end" font-size="9.5" fill="#64748b">${v}%</text>`;
+    ls += `<text x="${px(v)}" y="${H-m.b+15}" text-anchor="middle" font-size="9.5" fill="#64748b">${v}%</text>`;
+  }
+  ls += `<line x1="${px(0)}" y1="${py(0)}" x2="${px(100)}" y2="${py(100)}" stroke="#94a3b8" stroke-dasharray="4,3"/>`;
+  ls += `<polygon points="${pts} ${px(100)},${py(100)} ${px(0)},${py(0)}" fill="#1b365d" opacity="0.10"/>`;
+  ls += `<polyline points="${pts}" fill="none" stroke="#1b365d" stroke-width="2.5"/>`;
+  const p80 = DATA.lorenz[80].cum_rev_pct;
+  ls += `<circle cx="${px(80)}" cy="${py(p80)}" r="4.5" fill="#c2410c"/>`;
+  ls += `<text x="${px(76)}" y="${py(p80)-10}" text-anchor="end" font-size="10" font-weight="700" fill="#c2410c">Top 20% = ${(100-p80).toFixed(1)}% of rev</text>`;
+  ls += `<text x="${m.l+iw/2}" y="${H-6}" text-anchor="middle" font-size="10" fill="#475569">Cumulative customers (lowest to highest spend)</text>`;
+  ls += `<text x="${m.l+10}" y="${m.t+16}" font-size="10.5" font-weight="700" fill="#1b365d">Net Gini = ${DATA.p2.gini_net.toFixed(3)}</text>`;
+  DATA.lorenz.filter((d,i)=>i%5===0).forEach(d=>{
+    ls += `<circle cx="${px(d.cum_cust_pct)}" cy="${py(d.cum_rev_pct)}" r="6" fill="transparent" onmousemove="showTip(evt,'Bottom ${d.cum_cust_pct}% of customers = ${d.cum_rev_pct.toFixed(1)}% of rev<br>Top ${100-d.cum_cust_pct}% = ${(100-d.cum_rev_pct).toFixed(1)}%')" onmouseleave="hideTip()"/>`;
+  });
+  ls += `</svg>`;
+  document.getElementById("svgLorenz").innerHTML = ls;
+
+  // Gaps SVG
+  const gh = DATA.gap_hist, gm = {t:18, r:16, b:46, l:42};
+  const giw = W - gm.l - gm.r, gih = H - gm.t - gm.b;
+  const gmax = Math.max(...gh.map(d=>d.share_pct)) * 1.18;
+  const gst = giw / gh.length, gbw = gst * 0.72;
+  let gs = `<svg viewBox="0 0 ${W} ${H}">`;
+  gh.forEach((d,i)=>{
+    const x = gm.l + i*gst + (gst-gbw)/2;
+    const h = (d.share_pct/gmax)*gih;
+    const col = i <= 6 ? "#0f766e" : (i === 7 ? "#d97706" : "#94a3b8");
+    gs += `<rect x="${x}" y="${gm.t+gih-h}" width="${gbw}" height="${h}" fill="${col}" rx="2" onmousemove="showTip(evt,'<b>${d.bin}</b><br>${fmtNum(d.n_gaps)} gaps (${d.share_pct.toFixed(1)}%)')" onmouseleave="hideTip()"/>`;
+    gs += `<text x="${x+gbw/2}" y="${gm.t+gih-h-4}" text-anchor="middle" font-size="8.5" font-weight="600" fill="#1e293b">${d.share_pct.toFixed(0)}%</text>`;
+    gs += `<text x="${x+gbw/2}" y="${H-gm.b+13}" text-anchor="end" transform="rotate(-26 ${x+gbw/2} ${H-gm.b+13})" font-size="8.5" fill="#475569">${d.bin}</text>`;
+  });
+  const lx = gm.l + 7*gst;
+  gs += `<line x1="${lx}" y1="${gm.t}" x2="${lx}" y2="${gm.t+gih}" stroke="#c2410c" stroke-dasharray="4,3" stroke-width="1.3"/>`;
+  gs += `<text x="${lx+4}" y="${gm.t+14}" font-size="9.5" font-weight="700" fill="#c2410c">92.7% &le; 180d</text>`;
+  gs += `</svg>`;
+  document.getElementById("svgGaps").innerHTML = gs;
+
+  // Econ table
+  const eRows = edim === "All" ? DATA.econ : DATA.econ.filter(r => r.dimension === edim);
+  let et = `<thead><tr><th>Dimension</th><th>Segment</th><th class="num">Customers</th><th class="num">Cust %</th><th class="num">Net Rev (GBP)</th><th class="num">Rev %</th><th class="num">Avg Orders</th><th class="num">Return %</th></tr></thead><tbody>`;
+  eRows.forEach(r => {
+    et += `<tr><td>${r.dimension}</td><td><strong>${r.segment}</strong></td><td class="num">${fmtNum(r.n_customers)}</td><td class="num">${r.cust_share_pct.toFixed(1)}%</td><td class="num">${fmtGBP(r.net_rev_gbp)}</td><td class="num">${r.net_rev_share_pct.toFixed(1)}%</td><td class="num">${r.avg_orders.toFixed(1)}</td><td class="num" style="color:${r.return_rate_pct>8?'#c2410c':'inherit'};font-weight:${r.return_rate_pct>8?'700':'400'}">${r.return_rate_pct.toFixed(2)}%</td></tr>`;
+  });
+  et += `</tbody>`;
+  document.getElementById("tblEcon").innerHTML = et;
+
+  // Cohort heatmap
+  const cData = cmet === "active" ? DATA.coh_act : DATA.coh_rev;
+  document.getElementById("cohTitle").textContent = cmet === "active"
+    ? "Monthly Acquisition Cohort Retention (Active Buyers %)"
+    : "Monthly Acquisition Cohort Revenue Retention (% of Month 0 Gross)";
+  const maxC = cmet === "active" ? 50 : 120;
+  let ct = `<thead><tr><th>Cohort (${cmet==="active"?"n":"M0 £"})</th>` + Array.from({length:12},(_,i)=>`<th>M+${i+1}</th>`).join("") + `</tr></thead><tbody>`;
+  cData.forEach(row => {
+    const lbl = cmet === "active" ? `${row.cohort} (n=${fmtNum(row.size)})` : `${row.cohort} (£${Math.round(row.size/1000)}k)`;
+    ct += `<tr><td class="clbl">${lbl}</td>`;
+    row.vals.forEach((v, mIdx) => {
+      if (v === null) { ct += `<td style="background:#f8fafc;color:#cbd5e1">-</td>`; return; }
+      const t = Math.min(1, v / maxC);
+      const r = Math.round(240 - t * 213), g = Math.round(249 - t * 195), b = Math.round(255 - t * 162);
+      const txt = t > 0.52 ? "#fff" : "#0f172a";
+      ct += `<td style="background:rgb(${r},${g},${b});color:${txt}" onmousemove="showTip(evt,'Cohort ${row.cohort} · M+${mIdx+1}<br><strong>${v.toFixed(1)}%</strong>')" onmouseleave="hideTip()">${v.toFixed(0)}%</td>`;
+    });
+    ct += `</tr>`;
+  });
+  ct += `</tbody>`;
+  document.getElementById("tblCohort").innerHTML = ct;
+}
+document.querySelectorAll("[data-edim]").forEach(b => b.addEventListener("click", () => { edim = b.dataset.edim; renderTab2(); }));
+document.querySelectorAll("[data-cmet]").forEach(b => b.addEventListener("click", () => { cmet = b.dataset.cmet; renderTab2(); }));
+document.getElementById("t2Reset").addEventListener("click", () => { edim = "All"; cmet = "active"; renderTab2(); });
+
+// ================= TAB 3 =================
+let activeSeg = "All";
+(function initSegButtons() {
+  const grp = document.getElementById("segFilterGroup");
+  DATA.segments.forEach(s => {
+    const btn = document.createElement("button");
+    btn.className = "chip";
+    btn.dataset.seg = s.segment_name;
+    btn.textContent = s.segment_name;
+    grp.appendChild(btn);
+  });
+  grp.addEventListener("click", e => {
+    if (e.target.dataset && e.target.dataset.seg) { activeSeg = e.target.dataset.seg; renderTab3(); }
+  });
+})();
+document.getElementById("segReset").addEventListener("click", () => { activeSeg = "All"; renderTab3(); });
+
+function renderTab3() {
+  document.querySelectorAll("[data-seg]").forEach(b => b.classList.toggle("active", b.dataset.seg === activeSeg));
+  document.getElementById("segReset").classList.toggle("enabled", activeSeg !== "All");
+  document.getElementById("t3Summary").innerHTML = activeSeg === "All"
+    ? "Viewing: <strong>All 5,852 identified customers</strong> · Calibration: Dec 2009 to May 2011 · Holdout: Jun to Dec 2011 (192 days)"
+    : `Viewing segment: <strong>${activeSeg}</strong> <span class="summary-tag">${activeSeg} <button onclick="activeSeg='All';renderTab3()">&times;</button></span>`;
+
+  const ca = DATA.clv_audit;
+  let kpiHtml = "";
+  if (activeSeg === "All") {
+    kpiHtml = `
+      <div class="kpi teal"><div class="k">BG/NBD Order Forecast</div><div class="v">${fmtNum(Math.round(ca.orders_bgnbd.pred_total))}</div><div class="s">Actual: ${fmtNum(Math.round(ca.orders_bgnbd.actual_total))} (${ca.orders_bgnbd.agg_bias_pct}% error)</div></div>
+      <div class="kpi"><div class="k">CLV Revenue Forecast</div><div class="v">£${(ca.revenue_clv.pred_total/1e6).toFixed(2)}M</div><div class="s">Actual: £${(ca.revenue_clv.actual_total/1e6).toFixed(2)}M (Q4 spike)</div></div>
+      <div class="kpi amber"><div class="k">Best ML AUC (RF)</div><div class="v">${DATA.ml_comp[0].roc_auc.toFixed(3)}</div><div class="s">BG/NBD alone: 0.807</div></div>
+      <div class="kpi coral"><div class="k">Top 20% Rev Capture</div><div class="v">${DATA.lift[1].cum_rev_capture_pct.toFixed(1)}%</div><div class="s">Of all holdout revenue</div></div>`;
+  } else {
+    const s = DATA.segments.find(x => x.segment_name === activeSeg);
+    kpiHtml = `
+      <div class="kpi"><div class="k">Customers in Segment</div><div class="v">${fmtNum(s.n_customers)}</div><div class="s">${s.cust_share_pct.toFixed(1)}% of known base</div></div>
+      <div class="kpi teal"><div class="k">Historical Net Revenue</div><div class="v">£${(s.total_net_rev_gbp/1e6).toFixed(2)}M</div><div class="s">${s.rev_share_pct.toFixed(1)}% of total net rev</div></div>
+      <div class="kpi amber"><div class="k">Median Recency / Days</div><div class="v">${Math.round(s.median_recency_days)}d</div><div class="s">Median ${s.median_order_days} active order days</div></div>
+      <div class="kpi coral"><div class="k">Mean Return Rate</div><div class="v">${s.mean_return_rate_pct.toFixed(1)}%</div><div class="s">Next 6m CLV: £${(s.pred_next6m_rev_gbp/1e6).toFixed(2)}M</div></div>`;
+  }
+  document.getElementById("t3Kpis").innerHTML = kpiHtml;
+
+  // CLV calibration chart
+  const cf = DATA.clv_freq, W = 560, H = 260, m = {t:18, r:14, b:44, l:42};
+  const iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const maxO = 9.0, st = iw/cf.length, bw = st*0.24;
+  let cs = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i=0;i<=4;i++){
+    const v = maxO*i/4, y = m.t+ih-(v/maxO)*ih;
+    cs += `<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+    cs += `<text x="${m.l-6}" y="${y+3}" text-anchor="end" font-size="9.5" fill="#64748b">${v.toFixed(1)}</text>`;
+  }
+  cf.forEach((d,i)=>{
+    const cx = m.l + i*st + st/2;
+    const vals = [
+      {v:d.actual_avg_orders, col:"#1b365d", nm:"Actual"},
+      {v:d.pred_avg_orders_bgnbd, col:"#0f766e", nm:"BG/NBD"},
+      {v:d.pred_avg_orders_naive, col:"#c2410c", nm:"Naive"}
+    ];
+    vals.forEach((o,j)=>{
+      const h = (o.v/maxO)*ih;
+      cs += `<rect x="${cx + (j-1.5)*bw}" y="${m.t+ih-h}" width="${bw-1}" height="${h}" fill="${o.col}" rx="1.5" onmousemove="showTip(evt,'<b>${d.x_bin}</b><br>${o.nm}: ${o.v.toFixed(2)} orders<br>n = ${fmtNum(d.n_customers)}')" onmouseleave="hideTip()"/>`;
+    });
+    cs += `<text x="${cx}" y="${H-m.b+15}" text-anchor="middle" font-size="8.6" fill="#475569">${d.x_bin.replace(" repeats","").replace(" repeat","")}</text>`;
+  });
+  cs += `</svg>`;
+  document.getElementById("svgClvCalib").innerHTML = cs;
+
+  // K-Means sweep SVG
+  const sw = DATA.sweep, sm = {t:18, r:16, b:38, l:42};
+  const siw = W-sm.l-sm.r, sih = H-sm.t-sm.b;
+  const kx = k => sm.l + ((k-2)/6)*siw, sy = v => sm.t+sih-((v-0.18)/0.54)*sih;
+  let ss = `<svg viewBox="0 0 ${W} ${H}">`;
+  [0.2,0.3,0.4,0.5,0.6,0.7].forEach(v=>{
+    ss += `<line x1="${sm.l}" y1="${sy(v)}" x2="${W-sm.r}" y2="${sy(v)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+    ss += `<text x="${sm.l-6}" y="${sy(v)+3}" text-anchor="end" font-size="9.5" fill="#64748b">${v.toFixed(1)}</text>`;
+  });
+  ss += `<line x1="${kx(5)}" y1="${sm.t}" x2="${kx(5)}" y2="${sm.t+sih}" stroke="#c2410c" stroke-dasharray="3,3" stroke-width="1.4"/>`;
+  ss += `<text x="${kx(5)+5}" y="${sm.t+14}" font-size="9.5" font-weight="700" fill="#c2410c">Chosen k = 5</text>`;
+  ss += `<polyline points="${sw.map(d=>`${kx(d.k)},${sy(d.silhouette)}`).join(" ")}" fill="none" stroke="#1b365d" stroke-width="2.4"/>`;
+  ss += `<polyline points="${sw.map(d=>`${kx(d.k)},${sy(d.ari_vs_ward)}`).join(" ")}" fill="none" stroke="#0f766e" stroke-width="2.1" stroke-dasharray="5,3"/>`;
+  sw.forEach(d=>{
+    ss += `<circle cx="${kx(d.k)}" cy="${sy(d.silhouette)}" r="4" fill="#1b365d" onmousemove="showTip(evt,'k=${d.k}<br>Silhouette: ${d.silhouette.toFixed(3)}<br>ARI vs Ward: ${d.ari_vs_ward.toFixed(3)}')" onmouseleave="hideTip()"/>`;
+    ss += `<circle cx="${kx(d.k)}" cy="${sy(d.ari_vs_ward)}" r="4" fill="#0f766e" onmousemove="showTip(evt,'k=${d.k}<br>ARI vs Ward: ${d.ari_vs_ward.toFixed(3)}<br>Min cluster: ${d.min_cluster_pct}%')" onmouseleave="hideTip()"/>`;
+    ss += `<text x="${kx(d.k)}" y="${H-sm.b+15}" text-anchor="middle" font-size="9.5" fill="#475569">k=${d.k}</text>`;
+  });
+  ss += `</svg>`;
+  document.getElementById("svgSweep").innerHTML = ss;
+
+  // Segments table
+  let stbl = `<thead><tr><th>Segment</th><th class="num">Customers</th><th class="num">Cust %</th><th class="num">Rev %</th><th class="num">Med. Recency</th><th class="num">Med. Days</th><th class="num">Mean AOV</th><th class="num">Return %</th><th class="num">Next 6m CLV</th></tr></thead><tbody>`;
+  DATA.segments.forEach(s => {
+    const hl = s.segment_name === activeSeg ? "hl" : "";
+    stbl += `<tr class="${hl}" style="cursor:pointer" onclick="activeSeg='${s.segment_name}';renderTab3()"><td><strong>${s.segment_name}</strong></td><td class="num">${fmtNum(s.n_customers)}</td><td class="num">${s.cust_share_pct.toFixed(1)}%</td><td class="num">${s.rev_share_pct.toFixed(1)}%</td><td class="num">${Math.round(s.median_recency_days)}d</td><td class="num">${s.median_order_days}</td><td class="num">${fmtGBP(s.mean_aov_gbp)}</td><td class="num" style="color:${s.mean_return_rate_pct>10?'#c2410c':'inherit'};font-weight:${s.mean_return_rate_pct>10?'700':'400'}">${s.mean_return_rate_pct.toFixed(1)}%</td><td class="num">£${(s.pred_next6m_rev_gbp/1e6).toFixed(2)}M</td></tr>`;
+  });
+  stbl += `</tbody>`;
+  document.getElementById("tblSegments").innerHTML = stbl;
+
+  // ROC SVG
+  const rm = {t:14, r:16, b:36, l:40}, riw = W-rm.l-rm.r, rih = 220-rm.t-rm.b;
+  const rx = v => rm.l + v*riw, ry = v => rm.t+rih - v*rih;
+  const rCols = {
+    "Random Forest":"#1b365d", "Gradient Boosting (HistGBM)":"#0f766e",
+    "BG/NBD (Unsupervised Baseline)":"#c2410c", "Logistic Regression":"#d97706"
+  };
+  let rs = `<svg viewBox="0 0 ${W} 220">`;
+  rs += `<line x1="${rx(0)}" y1="${ry(0)}" x2="${rx(1)}" y2="${ry(1)}" stroke="#cbd5e1" stroke-dasharray="4,3"/>`;
+  [0,0.5,1].forEach(v=>{
+    rs += `<text x="${rm.l-6}" y="${ry(v)+3}" text-anchor="end" font-size="9" fill="#64748b">${v.toFixed(1)}</text>`;
+    rs += `<text x="${rx(v)}" y="${220-rm.b+13}" text-anchor="middle" font-size="9" fill="#64748b">${v.toFixed(1)}</text>`;
+  });
+  DATA.ml_comp.forEach(row=>{
+    const pts = DATA.roc_calib.roc[row.model].map(p=>`${rx(p.fpr)},${ry(p.tpr)}`).join(" ");
+    rs += `<polyline points="${pts}" fill="none" stroke="${rCols[row.model]||'#64748b'}" stroke-width="2.1"/>`;
+  });
+  rs += `</svg>`;
+  document.getElementById("svgRoc").innerHTML = rs;
+
+  let mlt = `<thead><tr><th>Model (5-Fold OOF)</th><th class="num">ROC-AUC</th><th class="num">Brier</th><th class="num">Top 20% Lift</th></tr></thead><tbody>`;
+  DATA.ml_comp.forEach(r => {
+    mlt += `<tr><td><span class="ldot" style="background:${rCols[r.model]||'#64748b'}"></span><strong>${r.model.replace(" (Unsupervised Baseline)"," (4 params)")}</strong></td><td class="num">${r.roc_auc.toFixed(4)}</td><td class="num">${r.brier_score.toFixed(4)}</td><td class="num">${r.top20_lift.toFixed(2)}x</td></tr>`;
+  });
+  mlt += `</tbody>`;
+  document.getElementById("tblMl").innerHTML = mlt;
+
+  // Decile lift SVG
+  const lf = DATA.lift, lm = {t:18, r:42, b:36, l:40}, liw = W-lm.l-lm.r, lih = 245-lm.t-lm.b;
+  const lst = liw/lf.length, lbw = lst*0.64;
+  let lfs = `<svg viewBox="0 0 ${W} 245">`;
+  lf.forEach((d,i)=>{
+    const x = lm.l + i*lst + (lst-lbw)/2;
+    const h = (d.actual_reorder_pct/105)*lih;
+    lfs += `<rect x="${x}" y="${lm.t+lih-h}" width="${lbw}" height="${h}" fill="#1b365d" opacity="0.88" rx="2" onmousemove="showTip(evt,'<b>Decile ${d.decile}</b><br>Actual reorder: ${d.actual_reorder_pct.toFixed(1)}%<br>Cum. revenue captured: ${d.cum_rev_capture_pct.toFixed(1)}%')" onmouseleave="hideTip()"/>`;
+    lfs += `<text x="${x+lbw/2}" y="${lm.t+lih-h-4}" text-anchor="middle" font-size="8.2" fill="#1e293b">${Math.round(d.actual_reorder_pct)}%</text>`;
+    lfs += `<text x="${x+lbw/2}" y="${245-lm.b+13}" text-anchor="middle" font-size="8.6" fill="#475569">D${d.decile}</text>`;
+  });
+  const cpts = lf.map((d,i)=>`${lm.l+i*lst+lst/2},${lm.t+lih-(d.cum_rev_capture_pct/105)*lih}`).join(" ");
+  lfs += `<polyline points="${cpts}" fill="none" stroke="#c2410c" stroke-width="2.4"/>`;
+  lf.forEach((d,i)=>{
+    lfs += `<circle cx="${lm.l+i*lst+lst/2}" cy="${lm.t+lih-(d.cum_rev_capture_pct/105)*lih}" r="3.5" fill="#c2410c"/>`;
+  });
+  lfs += `<text x="${lm.l+1.5*lst+12}" y="${lm.t+lih-(lf[1].cum_rev_capture_pct/105)*lih+14}" font-size="9.5" font-weight="700" fill="#c2410c">Top 20% = ${lf[1].cum_rev_capture_pct.toFixed(1)}% rev</text>`;
+  lfs += `</svg>`;
+  document.getElementById("svgLift").innerHTML = lfs;
+}
+
+// ================= TAB 4 =================
+let retView = "all", bundSort = "count", bundQuery = "", poolIdx = 1;
+function renderTab4() {
+  document.querySelectorAll("[data-rview]").forEach(b => b.classList.toggle("active", b.dataset.rview === retView));
+  document.querySelectorAll("[data-bsort]").forEach(b => b.classList.toggle("active", b.dataset.bsort === bundSort));
+  document.getElementById("t4Reset").classList.toggle("enabled", retView !== "all" || bundSort !== "count" || bundQuery !== "");
+  document.getElementById("t4Summary").innerHTML = `Viewing: <strong>${retView==="all"?"All returns included (3.65% gross)":"Excluding Top 5 mega-reversals (2.17% gross)"}</strong> · Bundles: <strong>${bundSort==="count"?"Co-basket volume":"Highest lift"}</strong>`;
+
+  // Returns by qty bucket SVG
+  const W = 540, H = 240, m = {t:18, r:16, b:46, l:42}, iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const rq = DATA.ret_qty, maxR = Math.max(...rq.map(d=>d.return_rate_val_pct)) * 1.22;
+  const st = iw/rq.length, bw = st*0.66;
+  let rqs = `<svg viewBox="0 0 ${W} ${H}">`;
+  const refLine = retView === "all" ? 3.65 : 2.17;
+  const ry = m.t + ih - (refLine/maxR)*ih;
+  rq.forEach((d,i)=>{
+    const x = m.l+i*st+(st-bw)/2, h = (d.return_rate_val_pct/maxR)*ih;
+    const col = d.return_rate_val_pct < 4 ? "#0f766e" : (d.return_rate_val_pct < 8 ? "#d97706" : "#c2410c");
+    rqs += `<rect x="${x}" y="${m.t+ih-h}" width="${bw}" height="${h}" fill="${col}" rx="2" onmousemove="showTip(evt,'<b>${d.qty_bin}</b><br>Return rate: ${d.return_rate_val_pct.toFixed(1)}%<br>Return £: ${fmtGBP(d.ret_gbp)}')" onmouseleave="hideTip()"/>`;
+    rqs += `<text x="${x+bw/2}" y="${m.t+ih-h-4}" text-anchor="middle" font-size="8.6" font-weight="700" fill="#1e293b">${d.return_rate_val_pct.toFixed(1)}%</text>`;
+    rqs += `<text x="${x+bw/2}" y="${H-m.b+13}" text-anchor="end" transform="rotate(-24 ${x+bw/2} ${H-m.b+13})" font-size="8.3" fill="#475569">${d.qty_bin}</text>`;
+  });
+  rqs += `<line x1="${m.l}" y1="${ry}" x2="${W-m.r}" y2="${ry}" stroke="#1b365d" stroke-dasharray="4,3" stroke-width="1.3"/>`;
+  rqs += `<text x="${m.l+6}" y="${ry-5}" font-size="9" font-weight="700" fill="#1b365d">${retView==="all"?"Overall avg: 3.65%":"Ex-top 5 avg: 2.17%"}</text>`;
+  rqs += `</svg>`;
+  document.getElementById("svgRetQty").innerHTML = rqs;
+
+  // Elasticity forest plot SVG
+  const el = DATA.elast, em = {t:14, r:90, b:32, l:155}, eiw = W-em.l-em.r, eih = H-em.t-em.b;
+  const ex = v => em.l + ((v - (-2.4)) / 2.65) * eiw;
+  const shortM = ["Pooled OLS (wavg)","SKU FE only (wavg)","Two-Way FE (wavg)","Two-Way FE (modal)","2W FE (qty<=24)","2W FE (order count)"];
+  const eCols = ["#64748b","#c2410c","#c2410c","#d97706","#0f766e","#1b365d"];
+  let es = `<svg viewBox="0 0 ${W} ${H}">`;
+  [-2,-1,0].forEach(v=>{
+    es += `<line x1="${ex(v)}" y1="${em.t}" x2="${ex(v)}" y2="${H-em.b}" stroke="${v===0?'#cbd5e1':'#e2e8f0'}" stroke-dasharray="${v===-1?'4,3':'none'}"/>`;
+    es += `<text x="${ex(v)}" y="${H-em.b+14}" text-anchor="middle" font-size="9" fill="#64748b">${v.toFixed(1)}</text>`;
+  });
+  el.forEach((d,i)=>{
+    const y = em.t + (i+0.5)*(eih/el.length);
+    es += `<text x="${em.l-8}" y="${y+3}" text-anchor="end" font-size="9" fill="#334155">${shortM[i]}</text>`;
+    es += `<line x1="${ex(d.ci95_low)}" y1="${y}" x2="${ex(d.ci95_high)}" y2="${y}" stroke="${eCols[i]}" stroke-width="2.4"/>`;
+    es += `<circle cx="${ex(d.elasticity)}" cy="${y}" r="4.5" fill="${eCols[i]}" onmousemove="showTip(evt,'<b>${d.model}</b><br>Elasticity: ${d.elasticity.toFixed(3)}<br>95% CI: [${d.ci95_low.toFixed(2)}, ${d.ci95_high.toFixed(2)}]<br>${fmtNum(d.n_skus)} SKUs')" onmouseleave="hideTip()"/>`;
+    es += `<text x="${ex(d.ci95_high)+6}" y="${y+3}" font-size="9" font-weight="700" fill="#1e293b">${d.elasticity.toFixed(2)}</text>`;
+  });
+  es += `</svg>`;
+  document.getElementById("svgElast").innerHTML = es;
+
+  // Bundles table
+  const baseRows = bundSort === "count" ? DATA.b_count : DATA.b_lift;
+  const q = bundQuery.trim().toLowerCase();
+  const filt = q ? baseRows.filter(r => r.desc_a.toLowerCase().includes(q) || r.desc_b.toLowerCase().includes(q)) : baseRows;
+  document.getElementById("bundTitle").textContent = bundSort === "count"
+    ? "Market Basket Bundle Rules (Top Co-Purchase Volume)"
+    : "Market Basket Bundle Rules (Highest Lift Matching Sets)";
+  let bt = `<thead><tr><th>Product A</th><th>Product B</th><th class="num">Co-Baskets</th><th class="num">Support</th><th class="num">Conf A&rarr;B</th><th class="num">Lift</th><th class="num">Avg Basket</th></tr></thead><tbody>`;
+  filt.slice(0, 15).forEach(r => {
+    bt += `<tr><td>${r.desc_a}</td><td>${r.desc_b}</td><td class="num">${fmtNum(r.co_baskets)}</td><td class="num">${r.support_pct.toFixed(2)}%</td><td class="num">${r.conf_a_to_b_pct.toFixed(1)}%</td><td class="num"><strong>${r.lift.toFixed(1)}x</strong></td><td class="num">${fmtGBP(r.avg_basket_val_gbp)}</td></tr>`;
+  });
+  bt += `</tbody>`;
+  document.getElementById("tblBundles").innerHTML = bt;
+
+  // Top return invoices table
+  const rRows = retView === "all" ? DATA.top_ret_inv.slice(0, 10) : DATA.top_ret_inv.slice(5, 15);
+  let rt = `<thead><tr><th>Invoice</th><th>Month</th><th>Country</th><th>Customer ID</th><th>Primary SKU</th><th class="num">Qty</th><th class="num">Value (GBP)</th></tr></thead><tbody>`;
+  rRows.forEach(r => {
+    rt += `<tr><td><code>${r.invoice}</code></td><td>${r.year_month}</td><td>${r.country}</td><td>${String(r.customer_id).replace(".0","")}</td><td>${r.top_item}</td><td class="num">${fmtNum(r.abs_qty)}</td><td class="num" style="color:#c2410c;font-weight:700">${fmtGBP(r.abs_val_gbp)}</td></tr>`;
+  });
+  rt += `</tbody>`;
+  document.getElementById("tblTopRet").innerHTML = rt;
+}
+
+// Win-Back Simulator
+function initSim() {
+  const pc = document.getElementById("poolChips");
+  pc.innerHTML = '<span class="filter-lbl">Target pool</span>';
+  DATA.pools.forEach((p, idx) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (idx === poolIdx ? " active" : "");
+    b.textContent = p.strategy.split("(")[0].trim() + ` (n=${fmtNum(p.pool_n)})`;
+    b.onclick = () => { poolIdx = idx; updateSim(); };
+    pc.appendChild(b);
+  });
+  ["slMargin", "slLift", "slCost"].forEach(id => document.getElementById(id).addEventListener("input", updateSim));
+  updateSim();
+}
+function updateSim() {
+  const p = DATA.pools[poolIdx];
+  document.querySelectorAll("#poolChips .chip").forEach((b,i)=>b.classList.toggle("active", i===poolIdx));
+  const mg = Number(document.getElementById("slMargin").value);
+  const lift = Number(document.getElementById("slLift").value);
+  const cost = Number(document.getElementById("slCost").value);
+  document.getElementById("lblMargin").textContent = mg + "%";
+  document.getElementById("lblLift").textContent = "+" + lift.toFixed(1) + " pp";
+  document.getElementById("lblCost").textContent = "£" + cost.toFixed(2);
+
+  const incOrders = p.pool_n * (lift / 100);
+  const incGp = incOrders * p.avg_rev_gbp * (mg / 100);
+  const totCost = p.pool_n * cost;
+  const netProfit = incGp - totCost;
+  const roi = (netProfit / totCost) * 100;
+  const powered = lift >= p.mde_pp;
+
+  document.getElementById("simOut").innerHTML = `
+    <div class="sim-stat"><div class="sk">80% Power MDE (50/50 split)</div><div class="sv">${p.mde_pp.toFixed(1)} pp</div><div class="s" style="font-size:0.72rem;color:var(--muted)">${fmtNum(p.n_per_arm)} per arm · base ${p.baseline_pct}%</div></div>
+    <div class="sim-stat"><div class="sk">Incremental Gross Profit</div><div class="sv">${fmtGBP(incGp)}</div><div class="s" style="font-size:0.72rem;color:var(--muted)">~${Math.round(incOrders)} extra buyers @ £${Math.round(p.avg_rev_gbp)} cap</div></div>
+    <div class="sim-stat ${netProfit>=0?'pos':'neg'}"><div class="sk">Net Profit (after cost)</div><div class="sv">${netProfit>=0?'+':''}${fmtGBP(netProfit)}</div><div class="s" style="font-size:0.72rem;color:var(--muted)">Campaign cost: ${fmtGBP(totCost)}</div></div>
+    <div class="sim-stat ${roi>=0?'pos':'neg'}"><div class="sk">Illustrative ROI</div><div class="sv">${roi>=0?'+':''}${Math.round(roi)}%</div><div class="s" style="font-size:0.72rem;color:var(--muted)">COGS not in dataset</div></div>`;
+  document.getElementById("simPowerNote").innerHTML = powered
+    ? `<strong>Powered to detect +${lift.toFixed(1)} pp:</strong> Because assumed lift exceeds the MDE (${p.mde_pp.toFixed(1)} pp), a 50/50 experiment on this pool can reliably detect it at 80% power (alpha = 0.05).`
+    : `<strong>Under-powered warning:</strong> This pool (n=${fmtNum(p.pool_n)}) needs at least <strong>+${p.mde_pp.toFixed(1)} pp</strong> lift to detect reliably at 80% power. Detecting a realistic +${lift.toFixed(1)} pp lift requires a larger pool (e.g., Lapsed Repeat or Blanket).`;
+}
+
+document.querySelectorAll("[data-rview]").forEach(b => b.addEventListener("click", () => { retView = b.dataset.rview; renderTab4(); }));
+document.querySelectorAll("[data-bsort]").forEach(b => b.addEventListener("click", () => { bundSort = b.dataset.bsort; renderTab4(); }));
+document.getElementById("bundSearch").addEventListener("input", e => { bundQuery = e.target.value; renderTab4(); });
+document.getElementById("t4Reset").addEventListener("click", () => { retView = "all"; bundSort = "count"; bundQuery = ""; document.getElementById("bundSearch").value = ""; renderTab4(); });
+
+renderTab1();
+renderTab2();
+renderTab3();
+renderTab4();
+initSim();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+step,rows,gross_value_gbp,note
+1. Raw combined sheets (2009-10 + 2010-11),1067371,19287250.57,Both Excel sheets concatenated
+2. Exact duplicate rows removed,34335,431716.87,Includes Dec 2010 sheet overlap + duplicate lines
+3. Non-product SKUs separated (POST/DOT/M/fees),5978,-70732.48,"Postage, bank charges, manual adjustments, gift vouchers"
+4. Zero or negative unit price rows separated,5930,0.0,Accounting write-offs / free replacements
+5. Product cancellations/returns (C-invoices & qty<0),17914,-716425.97,Retained in separate returns ledger
+6. Valid gross product sales (all customers),1003214,19642692.15,Includes known + guest checkouts
+7a. Anonymous/guest sales (no Customer ID),226637,2574124.18,Excluded from CLV/cohorts; tracked in revenue audit
+7b. Known-customer gross sales (CLV/cohort base),776577,17068567.97,"Identified customers for RFM, cohorts, BG/NBD & ML"
+7c. Known-customer returns ledger,17586,-709953.43,Matched to customer accounts for net spend & return rate

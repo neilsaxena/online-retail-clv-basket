@@ -1,0 +1,13 @@
+{
+  "n_total_invoices": 39516,
+  "n_multi_item_invoices": 36308,
+  "n_kept_baskets_2_to_100": 35134,
+  "n_freq_skus_100plus": 1795,
+  "n_qualifying_rules": 1582,
+  "median_basket_skus": 15.0,
+  "p90_basket_skus": 51.0,
+  "top_rule_desc": "DOLLY GIRL CHILDRENS BOWL + DOLLY GIRL CHILDRENS CUP",
+  "top_rule_lift": 221.1,
+  "top_count_pair": "JUMBO BAG PINK POLKADOT + JUMBO BAG RED RETROSPOT",
+  "top_count_baskets": 1190
+}

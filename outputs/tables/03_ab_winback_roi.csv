@@ -1,0 +1,19 @@
+strategy,pool_customers,n_per_arm,baseline_reorder_pct,mde_80pct_pp,avg_rev_per_buyer_p95cap_gbp,illustrative_margin_pct,assumed_lift_pp,cost_per_cust_gbp,total_cost_gbp,incremental_gp_gbp,net_profit_gbp,roi_pct
+"Narrow At-Risk (0.30 <= P(alive) <= 0.75, repeat)",408,204,38.2,13.48,703.0,30,3.0,3.0,1224.0,2580.0,1356.0,110.8
+"Narrow At-Risk (0.30 <= P(alive) <= 0.75, repeat)",408,204,38.2,13.48,703.0,30,5.0,3.0,1224.0,4299.0,3075.0,251.3
+"Narrow At-Risk (0.30 <= P(alive) <= 0.75, repeat)",408,204,38.2,13.48,703.0,40,3.0,3.0,1224.0,3439.0,2215.0,181.0
+"Narrow At-Risk (0.30 <= P(alive) <= 0.75, repeat)",408,204,38.2,13.48,703.0,40,5.0,3.0,1224.0,5732.0,4508.0,368.3
+"Narrow At-Risk (0.30 <= P(alive) <= 0.75, repeat)",408,204,38.2,13.48,703.0,50,3.0,3.0,1224.0,4299.0,3075.0,251.3
+"Narrow At-Risk (0.30 <= P(alive) <= 0.75, repeat)",408,204,38.2,13.48,703.0,50,5.0,3.0,1224.0,7166.0,5942.0,485.4
+"Lapsed Repeat (90+ days inactive, repeat)",1636,818,48.8,6.92,697.0,30,3.0,3.0,4908.0,10261.0,5353.0,109.1
+"Lapsed Repeat (90+ days inactive, repeat)",1636,818,48.8,6.92,697.0,30,5.0,3.0,4908.0,17102.0,12194.0,248.4
+"Lapsed Repeat (90+ days inactive, repeat)",1636,818,48.8,6.92,697.0,40,3.0,3.0,4908.0,13681.0,8773.0,178.8
+"Lapsed Repeat (90+ days inactive, repeat)",1636,818,48.8,6.92,697.0,40,5.0,3.0,4908.0,22802.0,17894.0,364.6
+"Lapsed Repeat (90+ days inactive, repeat)",1636,818,48.8,6.92,697.0,50,3.0,3.0,4908.0,17102.0,12194.0,248.4
+"Lapsed Repeat (90+ days inactive, repeat)",1636,818,48.8,6.92,697.0,50,5.0,3.0,4908.0,28503.0,23595.0,480.7
+Blanket All Calibration Customers,4908,2454,52.9,3.99,1127.0,30,3.0,3.0,14724.0,49777.0,35053.0,238.1
+Blanket All Calibration Customers,4908,2454,52.9,3.99,1127.0,30,5.0,3.0,14724.0,82962.0,68238.0,463.4
+Blanket All Calibration Customers,4908,2454,52.9,3.99,1127.0,40,3.0,3.0,14724.0,66369.0,51645.0,350.8
+Blanket All Calibration Customers,4908,2454,52.9,3.99,1127.0,40,5.0,3.0,14724.0,110616.0,95892.0,651.3
+Blanket All Calibration Customers,4908,2454,52.9,3.99,1127.0,50,3.0,3.0,14724.0,82962.0,68238.0,463.4
+Blanket All Calibration Customers,4908,2454,52.9,3.99,1127.0,50,5.0,3.0,14724.0,138269.0,123545.0,839.1

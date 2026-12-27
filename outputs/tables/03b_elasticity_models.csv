@@ -1,0 +1,7 @@
+model,n_obs,n_skus,n_months,elasticity,se_clustered,ci95_low,ci95_high,t_stat,p_value,r2_within
+"1. Pooled OLS (All lines, weighted avg price)",48673,2475,24,-0.738,0.0259,-0.7888,-0.6872,-28.48,0.0,0.1473
+"2. SKU FE only (All lines, weighted avg price)",48673,2475,24,-2.0797,0.0338,-2.146,-2.0134,-61.5,0.0,0.2977
+"3. Two-Way FE: SKU + Month (All lines, wavg price)",48673,2475,24,-2.1698,0.0326,-2.2336,-2.1059,-66.62,0.0,0.3311
+"4. Two-Way FE (All lines, modal unit price)",26654,1345,24,-1.4825,0.0297,-1.5406,-1.4244,-49.99,0.0,0.2266
+"5. Two-Way FE (Retail lines qty<=24, modal price)",25303,1276,24,-1.2545,0.0311,-1.3154,-1.1936,-40.36,0.0,0.1979
+"6. Two-Way FE (Outcome: order count, modal price)",26654,1345,24,-0.4707,0.0204,-0.5107,-0.4308,-23.11,0.0,0.0637

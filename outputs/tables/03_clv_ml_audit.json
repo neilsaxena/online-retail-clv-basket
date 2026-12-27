@@ -1,0 +1,88 @@
+{
+  "cal_customers": 4908,
+  "holdout_days": 192,
+  "holdout_weeks": 27.43,
+  "actual_holdout_buyers": 2597,
+  "actual_holdout_reorder_rate_pct": 52.91,
+  "bgnbd_params": {
+    "r": 0.6880186760238888,
+    "alpha": 9.566898792986787,
+    "a": 0.14897741510005671,
+    "b": 3.2141616943761204,
+    "ll": -57005.45487808461,
+    "converged": true
+  },
+  "gg_params": {
+    "p": 4.271571226026764,
+    "q": 3.342043031107862,
+    "v": 225.65758528189565,
+    "pop_mean_gbp": 411.56905975756746,
+    "ll": -22349.612337068622,
+    "converged": true
+  },
+  "freq_monetary_pearson_r": 0.0943,
+  "freq_monetary_pearson_p": 0.0,
+  "freq_monetary_spearman_rho": 0.2109,
+  "freq_monetary_spearman_p": 0.0,
+  "orders_bgnbd": {
+    "actual_total": 8092.0,
+    "pred_total": 7959.08,
+    "agg_bias_pct": -1.64,
+    "mae": 1.087,
+    "rmse": 1.863,
+    "spearman_rho": 0.6279
+  },
+  "orders_naive_runrate": {
+    "actual_total": 8092.0,
+    "pred_total": 12765.46,
+    "agg_bias_pct": 57.75,
+    "mae": 1.575,
+    "rmse": 2.372,
+    "spearman_rho": 0.5683
+  },
+  "revenue_clv": {
+    "actual_total": 4696708.14,
+    "pred_total": 3937265.51,
+    "agg_bias_pct": -16.17,
+    "mae": 631.139,
+    "rmse": 3491.699,
+    "spearman_rho": 0.6231
+  },
+  "revenue_naive_runrate": {
+    "actual_total": 4696708.14,
+    "pred_total": 5962521.75,
+    "agg_bias_pct": 26.95,
+    "mae": 808.571,
+    "rmse": 3537.466,
+    "spearman_rho": 0.5826
+  },
+  "full_2yr_bgnbd_params": {
+    "r": 0.6691654970775257,
+    "alpha": 9.124005489447367,
+    "a": 0.10991541312637185,
+    "b": 2.433251908909924,
+    "ll": -85553.97568433314,
+    "converged": true
+  },
+  "full_2yr_gg_params": {
+    "p": 3.697418228020944,
+    "q": 3.416229450170078,
+    "v": 264.9491893322715,
+    "pop_mean_gbp": 405.4366451280349,
+    "ll": -28233.770529133584,
+    "converged": true
+  },
+  "full_pred_next6m_total_rev_gbp_m": 4.62,
+  "chosen_k": 5,
+  "chosen_k_silhouette": 0.2645,
+  "chosen_k_ari_ward": 0.3868,
+  "best_ml_model": "Random Forest",
+  "at_risk_pool_n": 408,
+  "at_risk_baseline_reorder_pct": 38.24,
+  "at_risk_avg_rev_p95cap_gbp": 702.5,
+  "at_risk_mde_pp": 13.48,
+  "lapsed_rep_pool_n": 1636,
+  "lapsed_rep_baseline_reorder_pct": 48.78,
+  "lapsed_rep_avg_rev_p95cap_gbp": 696.9,
+  "lapsed_rep_mde_pp": 6.92
+}
