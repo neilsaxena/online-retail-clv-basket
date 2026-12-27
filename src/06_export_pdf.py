@@ -1,6 +1,6 @@
 """
 06_export_pdf.py
-Exports project_3/report/Online_Retail_II_Brief.md with all 8 300-DPI PNG figures
+Exports report/Online_Retail_II_Brief.md with all 8 300-DPI PNG figures
 embedded as base64 data URIs into a clean A4 PDF via headless Google Chrome.
 """
 

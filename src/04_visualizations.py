@@ -1,8 +1,8 @@
 """
 04_visualizations.py
-Generates 8 crisp, publication-grade 300-DPI PNG figures for Project 3
-(UCI Online Retail II, Dec 2009 to Dec 2011). Uses editorial light theme
-palette matching Projects 1 & 2, and avoids Unicode arrows missing in Helvetica Neue.
+Generates 8 crisp, publication-grade 300-DPI PNG figures for UCI Online Retail II
+(Dec 2009 to Dec 2011). Uses an editorial light theme palette
+and avoids Unicode arrows missing in Helvetica Neue.
 """
 
 import json

@@ -1,4 +1,4 @@
-# Project 3: Retail transaction analytics, customer lifetime value, and basket analysis
+# Retail transaction analytics, customer lifetime value, and basket analysis
 
 **Dataset:** UCI Online Retail II (`data/online_retail_II.xlsx`, Dec 1, 2009 to Dec 9, 2011; 1,067,371 raw rows)  
 **Scope note:** This dataset comes from a UK-based online gift and wholesale retailer (not an Indian offline kirana shop). The project demonstrates reproducible transaction cleaning, customer lifetime value modeling, propensity testing, observational-vs-causal price checks, and field-experiment power design.
@@ -7,7 +7,7 @@
 
 - `report/Online_Retail_II_Brief.pdf` — plain-language analytical brief with all 8 figures embedded.
 - `report/Online_Retail_II_Brief.md` — humanized markdown source of the brief.
-- `dashboard/index.html` — self-contained offline light-theme HTML/CSS/JS dashboard (zero CDNs, zero server required).
+- `dashboard/index.html` — interactive light-theme HTML/CSS/JS dashboard (zero CDNs, zero server required).
 - `outputs/figures/` — 8 publication-grade 300-DPI PNG charts.
 - `outputs/tables/` — 22 CSV/JSON audit, modeling, elasticity, bundle, and A/B power tables.
 - `outputs/data/` — cleaned line-item gzip caches, order-level, customer-level, and CLV-scored datasets.
@@ -15,13 +15,13 @@
 ## Pipeline (run in order)
 
 ```bash
-source ../.venv/bin/activate
+pip install -r requirements.txt
 python src/01_etl_clean_retail.py         # Stream Excel, dedup overlap, separate fees/returns/guests
 python src/02_cohorts_pareto_and_returns.py # Lorenz/Gini, cohorts, purchase gaps, mega-reversal audit
 python src/03_clv_segments_and_ml.py      # BG/NBD + Gamma-Gamma, K-Means k=5, 5-fold ML bake-off, A/B power
 python src/03b_elasticity_and_bundles.py  # Two-way FE price elasticity + pairwise Market Basket rules
 python src/04_visualizations.py           # Generate 8 300-DPI PNG figures
-python src/05_build_html_dashboard.py     # Build offline interactive dashboard/index.html
+python src/05_build_html_dashboard.py     # Build interactive dashboard/index.html
 python src/06_export_pdf.py               # Export report/Online_Retail_II_Brief.pdf via headless Chrome
 ```
 

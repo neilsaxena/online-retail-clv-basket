@@ -1,7 +1,7 @@
 """
 05_build_html_dashboard.py
 Builds a 100% self-contained, offline-ready, light-theme HTML/CSS/JS dashboard
-for Project 3 (UCI Online Retail II, Dec 2009 to Dec 2011).
+for UCI Online Retail II (Dec 2009 to Dec 2011).
 Zero external CDNs, zero server required, explicit All/checkmark filter UX.
 """
 
