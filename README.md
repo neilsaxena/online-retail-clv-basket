@@ -3,7 +3,7 @@
 **Dataset:** UCI Online Retail II (`data/online_retail_II.xlsx`, Dec 1, 2009 to Dec 9, 2011; 1,067,371 raw rows)  
 **Scope note:** This dataset comes from a UK-based online gift and wholesale retailer (not an Indian offline kirana shop). The analysis covers reproducible transaction cleaning, customer lifetime value modeling, propensity testing, observational-vs-causal price checks, and field-experiment power design.
 
-**Deliverables:** [Research Brief (PDF)](report/Online_Retail_II_Brief.pdf) · [Markdown Brief](report/Online_Retail_II_Brief.md) · [Interactive Dashboard (Live)](https://neilsaxena.github.io/online-retail-clv-basket/dashboard/index.html)
+**Deliverables:** [Research Brief (PDF)](report/Online_Retail_II_Brief.pdf) · [Interactive Dashboard (Live)](https://neilsaxena.github.io/online-retail-clv-basket/dashboard/index.html)
 
 ---
 
